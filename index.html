@@ -305,6 +305,11 @@ input[type=range]{width:100%}
 }
 @media(prefers-reduced-motion:reduce){#toast,#zone,#boot{transition:none}}
 #actBar{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);min-width:230px;padding:10px 16px;border-radius:16px;background:rgba(12,14,20,.82);backdrop-filter:blur(8px);color:#fff;font:600 14px system-ui;text-align:center;display:none;z-index:30;cursor:pointer}#actBar.show{display:block}#actBar .bar{height:6px;border-radius:4px;background:#ffffff30;margin:8px 0 4px;overflow:hidden}#actBar i{display:block;height:100%;width:0;background:#35d07f}#actBar small{opacity:.55;font-weight:500;font-size:11px}
+#toast{top:11%!important;font-size:12px!important;padding:6px 12px!important;max-width:58%!important;background:rgba(8,10,14,.72)!important}
+@media (pointer:coarse){#toast{top:13%!important}}
+#prompt{bottom:22px!important;padding:5px 12px!important;font-size:12px!important}#prompt2{bottom:56px!important;padding:5px 12px!important;font-size:12px!important}
+#keys{animation:fadeKeys .8s 18s forwards}@keyframes fadeKeys{to{opacity:0;pointer-events:none}}
+#stage.inint #keys,#stage.inint #zone{display:none}
 </style>
 </head>
 <body>
@@ -368,6 +373,7 @@ input[type=range]{width:100%}
       <button id="camBtn">CAMERA</button>
       <button id="modeBtn">COMFORT</button>
       <button id="exitBtn">EXIT</button>
+      <button id="flyBtn">FLY</button><button id="flyUp" class="flyc">UP</button><button id="flyDn" class="flyc">DOWN</button>
     </div>
     <div class="row">
       <div class="arrows"><button class="pedal arr" id="leftBtn" aria-label="Steer left"><i class="fa-solid fa-caret-left"></i></button><button class="pedal arr" id="rightBtn" aria-label="Steer right"><i class="fa-solid fa-caret-right"></i></button></div>
@@ -513,13 +519,14 @@ const COURT_NAMES = ['HIGH COURT', 'MAGISTRATE COURT'];
 const PRISON_NAMES = ['AURELION PRISON', 'FORT BLACKGATE'];
 const HOME_NAMES = ['VOLTAGE LOFTS', 'SKYVIEW FLATS', 'PALM COURT', 'HARBOR TERRACE'];
 const BARBER_NAMES = ['FRESH CUTS', 'THE FADE LAB'];
-const SIGN_LABELS = [...FOOD_NAMES, ...CLOTH_NAMES, ...MART_NAMES, ...STATION_NAMES, ...LOT_NAMES, ...SHOP_LABELS, ...BAR_NAMES, ...CLUB_NAMES, ...HOSP_NAMES, ...COURT_NAMES, ...PRISON_NAMES, ...HOME_NAMES, ...BARBER_NAMES];
-const SIGN_COLS = 4, SIGN_ROWS = 14;
-const LABEL_BASE = { food: 0, clothes: 10, mart: 16, station: 20, lot: 23, shop: 26, bar: 38, club: 41, hospital: 44, court: 46, prison: 48, home: 50, barber: 54 };
-const POI_COLOR = { food: '#ff8a3d', clothes: '#b97cff', mart: '#4aa3ff', station: '#35d07f', lot: '#9aa4b2', bar: '#e0a030', club: '#ff3fa4', hospital: '#ff4d4d', court: '#d9d2a0', prison: '#8c97a6', home: '#5be3c4', barber: '#3fb7ff' };
-const INT_TYPES = ['food', 'clothes', 'mart', 'bar', 'club', 'hospital', 'court', 'prison', 'home', 'barber'];
-const POI_LETTER = { food: 'F', clothes: 'C', mart: 'M', station: 'E', lot: 'P', bar: 'B', club: 'N', hospital: 'H', court: 'J', prison: 'X', home: 'A', barber: 'Z' };
-const POI_LABEL = { food: 'Food', clothes: 'Clothes', mart: 'Mart', station: 'Charging', lot: 'Parking', bar: 'Bar', club: 'Club', hospital: 'Hospital', court: 'Court', prison: 'Prison', home: 'Apartments', barber: 'Barber' };
+const GYM_NAMES = ['IRON TEMPLE GYM', 'VOLT FITNESS'];
+const SIGN_LABELS = [...FOOD_NAMES, ...CLOTH_NAMES, ...MART_NAMES, ...STATION_NAMES, ...LOT_NAMES, ...SHOP_LABELS, ...BAR_NAMES, ...CLUB_NAMES, ...HOSP_NAMES, ...COURT_NAMES, ...PRISON_NAMES, ...HOME_NAMES, ...BARBER_NAMES, ...GYM_NAMES];
+const SIGN_COLS = 4, SIGN_ROWS = 15;
+const LABEL_BASE = { food: 0, clothes: 10, mart: 16, station: 20, lot: 23, shop: 26, bar: 38, club: 41, hospital: 44, court: 46, prison: 48, home: 50, barber: 54, gym: 56 };
+const POI_COLOR = { food: '#ff8a3d', clothes: '#b97cff', mart: '#4aa3ff', station: '#35d07f', lot: '#9aa4b2', bar: '#e0a030', club: '#ff3fa4', hospital: '#ff4d4d', court: '#d9d2a0', prison: '#8c97a6', home: '#5be3c4', barber: '#3fb7ff', gym: '#ff5a5a' };
+const INT_TYPES = ['food', 'clothes', 'mart', 'bar', 'club', 'hospital', 'court', 'prison', 'home', 'barber', 'gym'];
+const POI_LETTER = { food: 'F', clothes: 'C', mart: 'M', station: 'E', lot: 'P', bar: 'B', club: 'N', hospital: 'H', court: 'J', prison: 'X', home: 'A', barber: 'Z', gym: 'G' };
+const POI_LABEL = { food: 'Food', clothes: 'Clothes', mart: 'Mart', station: 'Charging', lot: 'Parking', bar: 'Bar', club: 'Club', hospital: 'Hospital', court: 'Court', prison: 'Prison', home: 'Apartments', barber: 'Barber', gym: 'Gym' };
 function signStyle(i) {
   if (i < 10) return ['#b5301f', '#ffffff'];
   if (i < 16) return ['#5b2a8c', '#ffffff'];
@@ -714,8 +721,9 @@ function carModel(type, wheels) {
     // vans / buses: slab body with window band, pillars, lamps, mirrors
     B.box(-hw, y0, rear, hw, belt, front, PAINT); B.box(-hw + .04, belt, cR, hw - .04, roof, cF, PAINT);
     for (const s of [-1, 1]) {
-      B.box(s * hw - (s > 0 ? .02 : -.0), belt + .1, cR + .12, s * hw + (s > 0 ? 0 : .02) + (s > 0 ? .0 : 0), roof - .12, cF - .12, glass);
-      const n = Math.max(3, Math.round(d.cL / 1.1)); for (let i = 0; i <= n; i++) { const z = cR + .12 + (cF - cR - .24) * i / n; B.box(s * hw - .02, belt + .1, z - .035, s * hw + .02, roof - .12, z + .035, PAINT); }
+      const n = Math.max(3, Math.round(d.cL / 1.1)), zs = i => cR + .12 + (cF - cR - .24) * i / n, wx0 = s > 0 ? hw - .03 : -hw - .005, wx1 = s > 0 ? hw + .005 : -hw + .03;
+      for (let i = 0; i < n; i++) B.box(wx0, belt + .1, zs(i) + .04, wx1, roof - .12, zs(i + 1) - .04, glass);
+      for (let i = 0; i <= n; i++) B.box(s * hw - .03, belt + .1, zs(i) - .035, s * hw + .03, roof - .12, zs(i) + .035, PAINT);
       B.box(s * (hw + .1) - .06, belt + .2, front - .6, s * (hw + .1) + .06, belt + .75, front - .52, trim);                                     // mirror arm board
     }
     B.box(-hw + .06, belt + .1, cF - .02, hw - .06, roof - .1, cF + .02, glass); B.box(-hw + .1, belt + .1, cR - .02, hw - .1, roof - .12, cR + .02, glass);
@@ -778,8 +786,8 @@ function vehicleBuilder(type, withWheels) {
 /* =========================================================
    block plans (deterministic, no geometry) — used by the map, radar, jobs and chunk generator
    ========================================================= */
-const POI_TYPES = ['food', 'clothes', 'mart', 'station', 'lot', 'bar', 'club', 'hospital', 'court', 'prison', 'home', 'barber'];
-const START_PLAN = { '-1,0': 'food', '0,0': 'clothes', '-1,-1': 'station', '0,-1': 'lot', '0,1': 'mart', '-1,1': 'park', '1,0': 'food', '1,1': 'lot', '-2,0': 'mart', '1,-1': 'home', '-2,-1': 'bar', '2,0': 'club', '-1,2': 'hospital', '0,2': 'court', '2,-1': 'prison', '-2,1': 'home', '0,-2': 'barber', '1,2': 'barber' };
+const POI_TYPES = ['food', 'clothes', 'mart', 'station', 'lot', 'bar', 'club', 'hospital', 'court', 'prison', 'home', 'barber', 'gym'];
+const START_PLAN = { '-1,0': 'food', '0,0': 'clothes', '-1,-1': 'station', '0,-1': 'lot', '0,1': 'mart', '-1,1': 'park', '1,0': 'food', '1,1': 'lot', '-2,0': 'mart', '1,-1': 'home', '-2,-1': 'bar', '2,0': 'club', '-1,2': 'hospital', '0,2': 'court', '2,-1': 'prison', '-2,1': 'home', '0,-2': 'barber', '1,2': 'barber', '-1,-2': 'gym' };
 const _planCache = new Map();
 function lotRect(ci, cj) { const bx0 = CELL * ci + 7, bz0 = CELL * cj + 7; return { x0: bx0 + 3, z0: bz0 + 3, x1: bx0 + 47, z1: bz0 + 47 }; }
 function mapper(plan, lot) {
@@ -794,10 +802,10 @@ function planCell(ci, cj) {
   let p = _planCache.get(key); if (p) return p;
   const h = hash2(ci * 7919 + 11, cj * 104729 + 5), h2 = hash2(ci * 31 + 3, cj * 17 + 9);
   let type = START_PLAN[ci + ',' + cj];
-  if (!type) type = h < .07 ? 'park' : h < .15 ? 'lot' : h < .19 ? 'station' : h < .28 ? 'food' : h < .34 ? 'clothes' : h < .40 ? 'mart' : h < .43 ? 'bar' : h < .455 ? 'club' : h < .48 ? 'home' : h < .487 ? 'hospital' : h < .494 ? 'court' : h < .5 ? 'prison' : h < .512 ? 'barber' : h < .62 ? 'tower' : h < .8 ? 'row' : 'shops';
+  if (!type) type = h < .07 ? 'park' : h < .15 ? 'lot' : h < .19 ? 'station' : h < .28 ? 'food' : h < .34 ? 'clothes' : h < .40 ? 'mart' : h < .43 ? 'bar' : h < .455 ? 'club' : h < .48 ? 'home' : h < .487 ? 'hospital' : h < .494 ? 'court' : h < .5 ? 'prison' : h < .512 ? 'barber' : h < .52 ? 'gym' : h < .62 ? 'tower' : h < .8 ? 'row' : 'shops';
   p = { ci, cj, type, side: Math.floor(h2 * 4) % 4, h, name: null, label: -1, door: null, n: null, poi: false };
   if (POI_TYPES.includes(type)) {
-    const list = { food: FOOD_NAMES, clothes: CLOTH_NAMES, mart: MART_NAMES, station: STATION_NAMES, lot: LOT_NAMES, bar: BAR_NAMES, club: CLUB_NAMES, hospital: HOSP_NAMES, court: COURT_NAMES, prison: PRISON_NAMES, home: HOME_NAMES, barber: BARBER_NAMES }[type];
+    const list = { food: FOOD_NAMES, clothes: CLOTH_NAMES, mart: MART_NAMES, station: STATION_NAMES, lot: LOT_NAMES, bar: BAR_NAMES, club: CLUB_NAMES, hospital: HOSP_NAMES, court: COURT_NAMES, prison: PRISON_NAMES, home: HOME_NAMES, barber: BARBER_NAMES, gym: GYM_NAMES }[type];
     const idx = Math.floor(hash2(ci * 13 + 1, cj * 29 + 4) * list.length) % list.length;
     p.name = list[idx]; p.label = LABEL_BASE[type] + idx; p.poi = true;
     const lot = lotRect(ci, cj), M = mapper(p, lot);
@@ -1129,6 +1137,7 @@ function genCell(ci, cj, R, X) {
     case 'court': genCivic(ctx, { u0: 5, v0: 13, u1: 39, v1: 36, h: 13, awn: '#cfc9b0', glass: '#3b4a5a', sy: [9, 11.6], len: 10, columns: true }); break;
     case 'prison': genCivic(ctx, { u0: 4, v0: 11, u1: 40, v1: 40, h: 9, awn: '#6f7a86', glass: '#2b3036', sy: [5, 7.2], len: 10, fence: true }); break;
     case 'barber': genCivic(ctx, { u0: 10, v0: 8, u1: 34, v1: 26, h: 6, awn: '#1f4f8a', glass: '#22384f', sy: [4.3, 6], len: 7.5, neon: '#3fb7ff', pole: true }); break;
+    case 'gym': genCivic(ctx, { u0: 8, v0: 8, u1: 34, v1: 28, h: 7, awn: '#a52a2a', glass: '#232a33', sy: [4.3, 6.2], len: 8, neon: '#ff4a4a' }); break;
     case 'home': genCivic(ctx, { u0: 8, v0: 8, u1: 36, v1: 32, h: 24, awn: '#2e7d6e', glass: '#2a4a66', sy: [3.9, 5.4], len: 9, glassWalls: true }); break;
   }
   furniture(F, L, R, bx0, bz0, bx1, bz1, boxes);
@@ -1177,10 +1186,11 @@ const PANTS_COLS = ['#27324a', '#1c2230', '#3b3f46', '#6b5b45', '#8d7f66', '#111
 const SHOE_COLS = ['#e8e8e4', '#111111', '#7a4b2a', '#c0392b', '#2e3a59'];
 const HAIR_STYLES = ['short', 'buzz', 'afro', 'bun', 'long', 'bald', 'fade', 'mohawk'];
 const TOP_TYPES = ['tee', 'hoodie', 'jacket'];
-const HB = { hips: 0, spine: 1, chest: 2, neck: 3, head: 4, shL: 5, elL: 6, wrL: 7, shR: 8, elR: 9, wrR: 10, hipL: 11, knL: 12, anL: 13, hipR: 14, knR: 15, anR: 16 };
+const HB = { hips: 0, spine: 1, chest: 2, neck: 3, head: 4, shL: 5, elL: 6, wrL: 7, shR: 8, elR: 9, wrR: 10, hipL: 11, knL: 12, anL: 13, hipR: 14, knR: 15, anR: 16, fpL: 17, fdL: 18, thL: 19, fpR: 20, fdR: 21, thR: 22 };
 const HBONES = [['hips', -1, [0, .95, 0]], ['spine', 0, [0, 1.07, 0]], ['chest', 1, [0, 1.27, 0]], ['neck', 2, [0, 1.47, 0]], ['head', 3, [0, 1.54, 0]],
   ['shL', 2, [.2, 1.42, 0]], ['elL', 5, [.2, 1.14, 0]], ['wrL', 6, [.2, .88, 0]], ['shR', 2, [-.2, 1.42, 0]], ['elR', 8, [-.2, 1.14, 0]], ['wrR', 9, [-.2, .88, 0]],
-  ['hipL', 0, [.095, .92, 0]], ['knL', 11, [.095, .50, 0]], ['anL', 12, [.095, .08, 0]], ['hipR', 0, [-.095, .92, 0]], ['knR', 14, [-.095, .50, 0]], ['anR', 15, [-.095, .08, 0]]];
+  ['hipL', 0, [.095, .92, 0]], ['knL', 11, [.095, .50, 0]], ['anL', 12, [.095, .08, 0]], ['hipR', 0, [-.095, .92, 0]], ['knR', 14, [-.095, .50, 0]], ['anR', 15, [-.095, .08, 0]],
+  ['fpL', 7, [.2, .80, .012]], ['fdL', 17, [.2, .762, .012]], ['thL', 7, [.165, .85, .03]], ['fpR', 10, [-.2, .80, .012]], ['fdR', 20, [-.2, .762, .012]], ['thR', 10, [-.165, .85, .03]]];
 
 class SkinBuilder {
   constructor() { this.p = []; this.n = []; this.c = []; this.si = []; this.sw = []; this.i = []; this.nv = 0; }
@@ -1282,7 +1292,13 @@ function buildHumanGeo(P, detail = 1) {
       B.ellipsoid(xs, 1.14, 0, .052 * bw, .052, .052 * bw, skin, el, 8, 5);
       B.limb(xs, 0, 1.14, .9, .05 * bw, .042 * bw, 1, skin, el, sh, -1, lseg, 4);
     }
-    B.ellipsoid(xs, .83, .012, .04, .058, .032, skin, wr, 8, 5);
+    B.ellipsoid(xs, .845, .012, .04, .048, .03, skin, wr, 8, 5);
+    { const fp = s > 0 ? HB.fpL : HB.fpR, fd = s > 0 ? HB.fdL : HB.fdR, th = s > 0 ? HB.thL : HB.thR, kk = skin;
+      if (detail >= 1) {
+        const lens = [.88, 1, .94, .78];
+        for (let f = 0; f < 4; f++) { const fx_ = xs + (f - 1.5) * .0215 * -s, k = lens[f]; B.box(fx_, .78, .012, .019, .05 * k, .021, kk, fp); B.box(fx_, .733 - (k - 1) * .01, .012, .016, .046 * k, .018, kk, fd); }
+      } else { B.box(xs, .78, .012, .08, .05, .022, kk, fp); B.box(xs, .735, .012, .07, .045, .019, kk, fd); }
+      B.box(xs - s * .043, .835, .034, .02, .05, .02, kk, th); B.box(xs - s * .043, .79, .04, .017, .04, .018, kk, th); }
   }
   // legs
   for (const s of [1, -1]) {
@@ -1567,6 +1583,7 @@ function pumpChunks(max) { for (let n = 0; n < max && pending.length; n++) { con
 
 /* ---- collisions against building footprints ---- */
 let cpx = 0, cpz = 0, chit = false;
+let collY = -1;
 function collideCircle(x, z, r) {
   cpx = 0; cpz = 0; chit = false;
   const ccx = chunkIdx(x), ccz = chunkIdx(z);
@@ -1574,6 +1591,7 @@ function collideCircle(x, z, r) {
     const ch = chunks.get(ckey(ccx + a, ccz + b)); if (!ch) continue;
     const bx = ch.boxes;
     for (let k = 0; k < bx.length; k += 5) {
+      if (collY >= bx[k + 4]) continue;
       const x0 = bx[k], z0 = bx[k + 1], x1 = bx[k + 2], z1 = bx[k + 3];
       if (x < x0 - r || x > x1 + r || z < z0 - r || z > z1 + r) continue;
       const qx = clamp(x, x0, x1), qz = clamp(z, z0, z1), dx = x - qx, dz = z - qz, d2 = dx * dx + dz * dz;
@@ -1908,9 +1926,9 @@ function animHuman(h, speed, dt, o) {
   o = o || {};
   const b = h.bones; h.t += dt;
   const amp = clamp(speed / 4.5, 0, 1.25);
-  h.ph += dt * (1.5 + speed * 1.15);
+  h.ph += dt * (1.2 + speed * 1.6);
   const s = Math.sin(h.ph), c = Math.cos(h.ph), br = Math.sin(h.t * 1.9);
-  b[HB.hips].position.y = h.hipsY - (o.sit || 0);
+  b[HB.hips].position.y = h.hipsY - (o.sit || 0); b[HB.hips].rotation.set(0, 0, 0); b[HB.hips].position.x = 0;
   if (o.sit) {
     const ped = o.pedal ? Math.sin(h.t * o.pedal) : 0, pc = o.pedal ? Math.cos(h.t * o.pedal) : 0;
     _hs(b, HB.hipL, -1.0 + ped * .42); _hs(b, HB.hipR, -1.0 - ped * .42);
@@ -1920,23 +1938,27 @@ function animHuman(h, speed, dt, o) {
     _hs(b, HB.spine, o.lean || .45); _hs(b, HB.chest, .08 + br * .01); _hs(b, HB.head, -(o.lean || .45) * .7);
     _hs(b, HB.neck, 0); _hs(b, HB.anL, .2); _hs(b, HB.anR, .2);
     if (o.task) taskPose(b, h, o);
+    handPose(b, h, o);
     return;
   }
-  const lean = amp * .1;
+  const run = clamp((speed - 3.6) / 2.6, 0, 1), lean = amp * .09 + run * .12, hipA = .8 + run * .4, kneeA = 1.0 + run * .55;
   if (o.air) {
     _hs(b, HB.hipL, -.7); _hs(b, HB.knL, 1.0); _hs(b, HB.hipR, .3); _hs(b, HB.knR, .5);
     _hs(b, HB.shL, -1.2, 0, .3); _hs(b, HB.shR, -1.2, 0, -.3); _hs(b, HB.elL, -.4); _hs(b, HB.elR, -.4);
+    _hs(b, HB.anL, 0); _hs(b, HB.anR, 0);
   } else {
-    _hs(b, HB.hipL, s * .85 * amp); _hs(b, HB.knL, Math.max(0, -c) * 1.05 * amp);
-    _hs(b, HB.hipR, -s * .85 * amp); _hs(b, HB.knR, Math.max(0, c) * 1.05 * amp);
-    _hs(b, HB.shL, -s * .75 * amp + br * .02, 0, .06); _hs(b, HB.shR, s * .75 * amp - br * .02, 0, -.06);
-    _hs(b, HB.elL, -(.12 + amp * .75)); _hs(b, HB.elR, -(.12 + amp * .75));
+    _hs(b, HB.hipL, s * hipA * amp); _hs(b, HB.knL, Math.max(0, -c) * kneeA * amp + .05 * amp);
+    _hs(b, HB.hipR, -s * hipA * amp); _hs(b, HB.knR, Math.max(0, c) * kneeA * amp + .05 * amp);
+    _hs(b, HB.anL, s * .32 * amp - Math.max(0, -c) * .22 * amp); _hs(b, HB.anR, -s * .32 * amp - Math.max(0, c) * .22 * amp);
+    const fl = .15 + amp * .4 + run * .8;
+    _hs(b, HB.shL, -s * (.7 + run * .5) * amp + br * .02, 0, .06 + amp * .03); _hs(b, HB.shR, s * (.7 + run * .5) * amp - br * .02, 0, -.06 - amp * .03);
+    _hs(b, HB.elL, -(fl + Math.max(0, s) * amp * .45)); _hs(b, HB.elR, -(fl + Math.max(0, -s) * amp * .45));
     if (o.talk) { _hs(b, HB.shR, -.7 + Math.sin(h.t * 2.4) * .25, 0, -.15); _hs(b, HB.elR, -1.25 + Math.sin(h.t * 3.3) * .3); }
     if (o.wave) { _hs(b, HB.shR, -2.7 + Math.sin(h.t * 9) * .12, 0, -.35); _hs(b, HB.elR, -.5 + Math.sin(h.t * 9) * .35); }
+    b[HB.hips].rotation.y = s * .09 * amp; b[HB.hips].position.x = s * .014 * amp + Math.sin(h.t * .55) * .005 * (1 - amp);
   }
-  _hs(b, HB.anL, 0); _hs(b, HB.anR, 0);
-  _hs(b, HB.spine, lean + br * .008); _hs(b, HB.chest, br * .012, s * .12 * amp);
-  _hs(b, HB.neck, 0); _hs(b, HB.head, -lean * .6 + (o.look ? Math.sin(h.t * .7) * .0 : 0), o.look ? Math.sin(h.t * .6) * .35 : 0);
+  _hs(b, HB.spine, lean + br * .008, -s * .1 * amp); _hs(b, HB.chest, br * .012, -s * .1 * amp);
+  _hs(b, HB.neck, 0); _hs(b, HB.head, -lean * .55, (o.look ? Math.sin(h.t * .6) * .35 : 0) + s * .1 * amp);
   if (o.smoke) { _hs(b, HB.shR, -2.0, 0, -.1); _hs(b, HB.elR, -1.9); }
   if (o.cross) { _hs(b, HB.shL, -.9, 0, -.5); _hs(b, HB.elL, -1.7); _hs(b, HB.shR, -.9, 0, .5); _hs(b, HB.elR, -1.7); }
   if (o.gun) { _hs(b, HB.shR, -1.5, 0, -.05); _hs(b, HB.elR, -.1); _hs(b, HB.shL, -1.3, 0, .15); _hs(b, HB.elL, -.5); }
@@ -1946,8 +1968,25 @@ function animHuman(h, speed, dt, o) {
     else if (o.act === 'kick') { _hs(b, HB.hipR, -1.5 * k); _hs(b, HB.knR, .2); _hs(b, HB.spine, -.2 * k); }
     else if (o.act === 'shoot') { _hs(b, HB.shR, -1.5 - .3 * k, 0, -.05); _hs(b, HB.elR, -.1 - .3 * k); }
   }
-  if (!o.air) b[HB.hips].position.y += Math.abs(c) * .04 * amp;
+  if (!o.air) b[HB.hips].position.y += Math.abs(c) * (.035 + run * .04) * amp;
   if (o.task) taskPose(b, h, o);
+  handPose(b, h, o);
+}
+function handPose(b, h, o) {
+  let cl = .32, cr = .32, wl = 0, wr = 0; const T = h.t;
+  if (o.sit) { cl = cr = .7; }
+  if (o.talk) { cr = .12; wr = .06; }
+  if (o.wave) { cr = .02; wr = .12; }
+  if (o.cross) { cl = cr = .95; }
+  if (o.smoke) { cr = .75; }
+  if (o.gun) { cr = 1.15; cl = .9; }
+  if (o.act === 'punch' || o.act === 'shoot') { cr = 1.35; }
+  if (o.act === 'kick') { cl = cr = 1.0; }
+  switch (o.task) { case 'eat': cr = .7; cl = .5; break; case 'spray': cl = cr = .95; break; case 'brush': cr = .95; break; case 'phone': cr = .85; break; case 'shower': cl = cr = .15; wl = wr = .1; break; case 'dance': cl = cr = .12; wl = wr = .1; break; case 'tv': cl = cr = .45; break; }
+  const f = (bone, a, sg) => { b[bone].rotation.set(0, 0, sg * a); };
+  const wL = Math.sin(T * 11) * wl, wR = Math.sin(T * 11 + 1) * wr;
+  f(HB.fpL, cl + wL, -1); f(HB.fdL, cl * 1.3 + .1 + wL, -1); f(HB.thL, .15 + cl * .35, -1);
+  f(HB.fpR, cr + wR, 1); f(HB.fdR, cr * 1.3 + .1 + wR, 1); f(HB.thR, .15 + cr * .35, 1);
 }
 
 /* ---- the player ---- */
@@ -2009,7 +2048,7 @@ const ui = {
 };
 let toastTimer = 0;
 function toast(msg, ms = 2200) {
-  msg = nm(msg); ui.toast.innerHTML = fmt(msg); ui.toast.classList.add('show');
+  msg = nm(msg); ms = Math.min(ms, 3400); if (msg === window._lt && performance.now() - window._ltt < 2500) return; window._lt = msg; window._ltt = performance.now(); ui.toast.innerHTML = fmt(msg); ui.toast.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.toast.classList.remove('show'), ms);
 }
 function setUiMode() { stage.dataset.ui = mode === 'drive' ? 'drive' : 'foot'; }
@@ -2135,7 +2174,7 @@ window.addEventListener('keydown', e => {
   if (k === 'e') { if (mode === 'walk') tryEnter(); else if (mode === 'drive') tryExit(); }
   if (k === ' ' && mode === 'walk') jumpReq = true;
   if (mode === 'drive') {
-    if (k === 'c') cycleCamera(); if (k === 'l') toggleLights(); if (k === 'm') cycleDriveMode(); if (k === 'r') resetCar(); if (k === 'x') hazards = !hazards;
+    if (k === 'v') toggleFlight(); if (k === 'c') cycleCamera(); if (k === 'l') toggleLights(); if (k === 'm') cycleDriveMode(); if (k === 'r') resetCar(); if (k === 'x') hazards = !hazards;
   }
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -2221,6 +2260,7 @@ let camSnap = 0;
    ========================================================= */
 const seq = { t: 0, sx: 0, sz: 0, closed: false };
 function tryEnter() {
+  if (COAST.on && Math.abs(S.speed) > 1.2) { toast('Wait for the car to stop rolling'); return; }
   if (mode !== 'walk') return;
   let swapped = false; if (RIG.other && doorDist() > 2.4 && nearOtherRig()) { swapRig(); swapped = true; }
   if (doorDist() > (swapped ? 5.5 : 2.4)) { toast('Get closer to the driver door'); return; }
@@ -2242,7 +2282,8 @@ function updateEnter(dt) {
 }
 function tryExit() {
   if (mode !== 'drive') return;
-  if (Math.abs(S.speed) > .6) { toast('Stop the car before exiting'); return; }
+  if (FLY.on) { toast('You are airborne — land first (V)'); return; }
+  if (Math.abs(S.speed) > .6) { jumpOut(); return; }
   S.speed = 0; S.gear = 'P'; releaseInputs();
   seq.t = 0; seq.closed = false; hero.visible = true; doorTarget = 1.25; mode = 'exiting'; setUiMode();
   camYaw = chaseYaw; camPitch = .3;
@@ -2263,6 +2304,7 @@ function updateExit(dt) {
 let hv = 0, hvy = 0, hGround = true, heroYaw = .9, hY = 0;
 const _f = new THREE.Vector3();
 function updateWalk(dt) {
+  if (TUMBLE.t > 0) { updateTumble(dt); return; }
   const kf = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
   const ks = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let fx = -inp.my + kf, sx = inp.mx + ks;
@@ -2306,6 +2348,7 @@ function resetCar() {
 const CIRC_Z = [-1.5, 0, 1.5];
 let chaseYaw = 0;
 function stepCar(dt) {
+  if (FLY.on) { stepFlight(dt); return; }
   const m = DRIVE_MODES[driveMode];
   const gasIn = (inp.gas || keys.w || keys.arrowup) ? 1 : 0, brkIn = (inp.brake || keys.s || keys.arrowdown) ? 1 : 0;
   const hb = inp.hb || keys[' '];
@@ -2322,26 +2365,26 @@ function stepCar(dt) {
   const flat = S.battery < .3 ? .25 : 1;
   let Fd = 0, regen = 0;
   if (dir !== 0) {
-    const vmax = (dir > 0 ? V_MAX : V_MAX_R) * RIG.k * (.5 + .5 * GM.carHp / 100), lim = clamp((vmax - v * dir) / 4, 0, 1);
-    const cap = Math.min(F_MAX * m.power, P_MAX * m.power / Math.max(Math.abs(v), 1.5)) * RIG.f;
+    const vmax = (dir > 0 ? V_MAX : V_MAX_R) * RIG.k * upV() * (.5 + .5 * GM.carHp / 100), lim = clamp((vmax - v * dir) / 4, 0, 1);
+    const cap = Math.min(F_MAX * m.power, P_MAX * m.power / Math.max(Math.abs(v), 1.5)) * RIG.f * upF();
     Fd = dir * S.throttle * cap * lim * flat;
   } else if (!brkIn && Math.abs(v) > .4) regen = REGEN_F * m.regen;
   let vN = v + Fd / MASS * dt;
-  const resist = DRAG * vN * vN + (Math.abs(vN) > .02 ? ROLL_F : 0) + regen + brakeF;
+  const resist = DRAG * vN * vN + (Math.abs(vN) > .02 ? ROLL_F : 0) + regen + brakeF * wGrip();
   const dv = resist / MASS * dt;
   if (Math.abs(vN) <= dv) vN = 0; else vN -= Math.sign(vN) * dv;
-  vN = clamp(vN, -V_MAX * 1.02 * RIG.k, V_MAX * 1.02 * RIG.k);
+  vN = clamp(vN, -V_MAX * 1.02 * RIG.k * upV(), V_MAX * 1.02 * RIG.k * upV());
   S.accel = damp(S.accel, (vN - v) / dt, 6, dt);
   S.speed = vN;
   // energy
   const motorKw = Math.max(0, Fd * vN / 1000), regenKw = (regen + brakeF * .3) * Math.abs(vN) / 1000 * .65;
   const net = motorKw + .45 - regenKw;
   S.power = damp(S.power, net, 10, dt);
-  S.battery = clamp(S.battery - net * dt / 3600 * ENERGY_SCALE / BATTERY_KWH * 100, 0, 100);
+  S.battery = clamp(S.battery - net * dt / 3600 * ENERGY_SCALE / (BATTERY_KWH * upB()) * 100, 0, 100);
   // bicycle-model steering (steer > 0 turns right = negative yaw)
   const maxSteer = .52 / (1 + Math.pow(Math.abs(vN) / 16, 2)) + .05;
-  let yaw = -(vN * Math.tan(S.steer * maxSteer)) / WHEELBASE;
-  if (hb && Math.abs(vN) > 5) yaw *= 1.7;
+  let yaw = -(vN * Math.tan(S.steer * maxSteer * (WX.p.wet > .05 ? 1 - .12 * WX.p.wet : 1))) / WHEELBASE;
+  if (hb && Math.abs(vN) > 5) yaw *= 1.7 + .5 * WX.p.wet;
   const lim = 10 / Math.max(Math.abs(vN), 1); yaw = clamp(yaw, -lim, lim);
   S.yawRate = yaw; car.rotation.y += yaw * dt;
   car.position.x += Math.sin(car.rotation.y) * vN * dt; car.position.z += Math.cos(car.rotation.y) * vN * dt;
@@ -2383,8 +2426,8 @@ function updateCamera(dt) {
       if (!lookId) { drvYawOff = damp(drvYawOff, 0, 1.4, dt); drvPitchOff = damp(drvPitchOff, 0, 1.4, dt); }
       const far = camMode === 'far', yaw = chaseYaw + drvYawOff;
       const d = (far ? 9.8 : 6.3) + Math.min(Math.abs(S.speed), 40) * .04, h = (far ? 3.9 : 2.3) + drvPitchOff * 3;
-      wantPos.set(car.position.x - Math.sin(yaw) * d, h, car.position.z - Math.cos(yaw) * d);
-      wantLook.set(car.position.x + Math.sin(yaw) * 3, 1.0, car.position.z + Math.cos(yaw) * 3);
+      wantPos.set(car.position.x - Math.sin(yaw) * (d + FLY.alt * .04), h + car.position.y, car.position.z - Math.cos(yaw) * (d + FLY.alt * .04));
+      wantLook.set(car.position.x + Math.sin(yaw) * 3, 1.0 + car.position.y, car.position.z + Math.cos(yaw) * 3);
       fovT = 56 + Math.min(Math.abs(S.speed), 50) * .3; k = 1 - Math.exp(-dt * 8);
       // keep the camera out of buildings
       let use = 1;
@@ -2442,6 +2485,7 @@ function updateWorldVisuals(dt, timeS) {
   sun.color.copy(TOD.sunC); sun.intensity = sunDir.y > 0 ? TOD.sunI * clamp(sunDir.y * 4, .25, 1) : 0;
   moon.intensity = TOD.moonI;
   wallMat.emissiveIntensity = TOD.night * 1.4;
+  weatherVisuals();
   _shadowC.set(focusX(), 0, focusZ());
   sun.target.position.copy(_shadowC); sun.position.copy(_shadowC).addScaledVector(sunDir, 120);
   moon.target.position.copy(_shadowC); moon.position.copy(_shadowC).addScaledVector(moonDir, 120);
@@ -2453,8 +2497,8 @@ function updateCarVisuals(dt) {
   const ms = .52 / (1 + Math.pow(Math.abs(S.speed) / 16, 2)) + .05;
   frontPivots.forEach(p => { p.rotation.y = -S.steer * ms; });
   steeringWheel.rotation.z = S.steer * 1.2;
-  chassis.rotation.z = damp(chassis.rotation.z, clamp(S.speed * S.yawRate * .0035, -.045, .045), 6, dt);
-  chassis.rotation.x = damp(chassis.rotation.x, clamp(-S.accel * .0035, -.035, .035), 6, dt) + jy * .05; chassis.position.y = jy * .1; if (RIG.obj) { RIG.obj.position.y = jy * .1; RIG.obj.rotation.x = jy * .05 + clamp(-S.accel * .0035, -.035, .035); RIG.obj.rotation.z = clamp(S.speed * S.yawRate * .0035, -.045, .045); }
+  chassis.rotation.z = damp(chassis.rotation.z, FLY.on ? FLY.bank : clamp(S.speed * S.yawRate * .0035, -.045, .045), 6, dt);
+  chassis.rotation.x = damp(chassis.rotation.x, FLY.on ? FLY.pitch : clamp(-S.accel * .0035, -.035, .035), 6, dt) + jy * .05; chassis.position.y = jy * .1; if (RIG.obj) { RIG.obj.position.y = jy * .1; RIG.obj.rotation.x = jy * .05 + clamp(-S.accel * .0035, -.035, .035); RIG.obj.rotation.z = clamp(S.speed * S.yawRate * .0035, -.045, .045); }
   door.rotation.y = damp(door.rotation.y, doorTarget, 5, dt);
   const lightsOn = currentLights();
   headLevel = damp(headLevel, lightsOn ? 1 : 0, 10, dt);
@@ -2604,7 +2648,7 @@ function spawnVehicle(fx, fz) {
   }
   trafficGroup.add(grp);
   const agg = Math.random() < (type === 'danfo' ? .5 : .2), sp = TSPD[type], vt = (sp[0] + Math.random() * (sp[1] - sp[0])) * (agg ? 1.35 : 1);
-  vehicles.push({ grp, type, L: spec.L, axis, dir, rc, s, v: vt * .8, vt, agg, yaw: yawFor(axis, dir), yawT: yawFor(axis, dir), tj: null, dec: null, turn: 0, hit: 0, rig, ang: Math.random() * 6 });
+  vehicles.push({ grp, paint: PAINT_FIXED[type] || paint, type, L: spec.L, axis, dir, rc, s, v: vt * .8, vt, agg, yaw: yawFor(axis, dir), yawT: yawFor(axis, dir), tj: null, dec: null, turn: 0, hit: 0, rig, ang: Math.random() * 6 });
 }
 function removeVehicle(i) { const v = vehicles[i]; trafficGroup.remove(v.grp); if (v.rig) releaseHuman(v.rig); vehicles.splice(i, 1); }
 const _pc = { x: 0, z: 0 };
@@ -2882,6 +2926,7 @@ function shopPanel(plan) {
         { label: nearCar ? 'Repair body' : 'Aurelion is too far away', sub: 'Condition ' + Math.round(GM.carHp) + '%', price: nearCar ? Math.ceil((100 - GM.carHp) * .6) : null, run: () => {
           if (!nearCar) return 'Drive the Aurelion closer first.'; if (GM.carHp > 99) return 'No damage to fix.'; const c2 = Math.ceil((100 - GM.carHp) * .6); if (!spend(c2)) return 'Not enough cash.'; GM.carHp = 100; return 'Good as new.'; } }] });
     }
+    if (t === 'station') sec.push(upgradeSection(plan));
     if (t === 'lot') {
       sec.push({ head: 'SERVICES', items: [
         { label: 'Check my parking', sub: 'Bonus for a neat bay', run: () => checkParking(plan) },
@@ -2953,8 +2998,8 @@ $('#actBtn2').addEventListener('click', interact);
 const mapEl = $('#mapWrap'), mapCv = $('#mapCv'), mc = mapCv.getContext('2d');
 let mapOpen = false; const MP = { x: 0, z: 0, sc: .3, drag: null, moved: 0 };
 const MAPCOL = { tower: '#566170', row: '#6b6359', shops: '#6b6958', park: '#356a35', lot: '#3d434e', station: '#2c5a47', food: '#8a5a40', clothes: '#6a4f80', mart: '#3d5f88' };
-const FAC = { food: '', clothes: '', mart: '', station: '', lot: '', bar: '', club: '', hospital: '', court: '', prison: '', home: '', barber: '', car: '', pin: '', scene: '', tree: '' };
-const MAP_PRI = { home: 0, hospital: 1, court: 2, prison: 3, club: 4, bar: 5, station: 6, barber: 7, mart: 8, food: 9, clothes: 10, lot: 11 };
+const FAC = { food: '', clothes: '', mart: '', station: '', lot: '', bar: '', club: '', hospital: '', court: '', prison: '', home: '', barber: '', gym: '', car: '', pin: '', scene: '', tree: '' };
+const MAP_PRI = { home: 0, hospital: 1, court: 2, prison: 3, club: 4, bar: 5, station: 6, barber: 7, gym: 7, mart: 8, food: 9, clothes: 10, lot: 11 };
 /* Organic city warp: a smooth, invertible distortion of the street grid so the map reads like a real, winding city.
    Everything on the map (blocks, icons, player, route) goes through it, so positions stay consistent. */
 function mwarp(x, z) { return [x + 11 * Math.sin(z * .011 + 1.3) + 6 * Math.sin(z * .027 + x * .004), z + 11 * Math.sin(x * .0097 + .4) + 6 * Math.sin(x * .023 + z * .005)]; }
@@ -3043,7 +3088,7 @@ function drawMap() {
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const pl = planCell(i, j); if (!pl.poi) continue; const p = S(pl.door[0], pl.door[1]); if (p[0] < -30 || p[1] < -30 || p[0] > W_ + 30 || p[1] > H_ + 30) continue; pois.push({ pl, x: p[0], y: p[1], home: pl.ci === 1 && pl.cj === -1, pri: pl.ci === 1 && pl.cj === -1 ? -1 : (MAP_PRI[pl.type] ?? 12) }); }
   pois.sort((a, b) => a.pri - b.pri);
   const rr = Math.max(7, Math.min(11, sc * 24)), placed = [{ x: 8, y: H_ - 6 * 19 - 12 - 24, w: 214, h: 6 * 19 + 12 + 20 }], hit = (r) => placed.some(o => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y);
-  const MAJOR = ['home', 'hospital', 'court', 'prison', 'club', 'bar', 'barber', 'station'];
+  const MAJOR = ['home', 'hospital', 'court', 'prison', 'club', 'bar', 'barber', 'gym', 'station'];
   for (const o of pois) {
     if (!o.home && (MP.f ? o.pl.type !== MP.f : (sc < .36 && !MAJOR.includes(o.pl.type)))) { o.skip = true; continue; }
     const r = o.home ? rr * 1.35 : rr, box = { x: o.x - r - 1, y: o.y - r - 1, w: 2 * r + 2, h: 2 * r + 2 };
@@ -3136,13 +3181,13 @@ function ensureAurParked() {
 function poseGrp(g, x, z, ry) { g.position.set(x, groundY(x, z), z); g.rotation.y = ry; }
 function swapRig() {
   const O = RIG.other; if (!O) return;
-  const A = { skin: RIG.skin, obj: RIG.obj, type: RIG.type, x: car.position.x, z: car.position.z, ry: car.rotation.y, hp: GM.carHp };
+  const A = { skin: RIG.skin, obj: RIG.obj, type: RIG.type, paint: RIG.paint, x: car.position.x, z: car.position.z, ry: car.rotation.y, hp: GM.carHp };
   if (A.skin === 'aur') { const g = ensureAurParked(); g.visible = true; poseGrp(g, A.x, A.z, A.ry); A.pobj = g; }
   else { car.remove(A.obj); A.obj.position.set(0, 0, 0); A.obj.rotation.set(0, 0, 0); parkGroup.add(A.obj); poseGrp(A.obj, A.x, A.z, A.ry); A.pobj = A.obj; }
   if (O.skin === 'aur') { chassis.visible = true; if (aurParked) aurParked.visible = false; RIG.skin = 'aur'; RIG.obj = null; RIG.type = null; RIG.k = 1; RIG.f = 1; }
-  else { chassis.visible = false; parkGroup.remove(O.obj); O.obj.position.set(0, 0, 0); O.obj.rotation.set(0, 0, 0); car.add(O.obj); RIG.skin = 'npc'; RIG.obj = O.obj; RIG.type = O.type; RIG.k = RIGSPEC[O.type].k; RIG.f = RIGSPEC[O.type].f; }
+  else { chassis.visible = false; parkGroup.remove(O.obj); O.obj.position.set(0, 0, 0); O.obj.rotation.set(0, 0, 0); car.add(O.obj); RIG.skin = 'npc'; RIG.obj = O.obj; RIG.type = O.type; RIG.paint = O.paint; RIG.k = RIGSPEC[O.type].k; RIG.f = RIGSPEC[O.type].f; }
   car.position.set(O.x, groundY(O.x, O.z), O.z); car.rotation.y = O.ry; GM.carHp = O.hp === undefined ? 100 : O.hp; S.speed = 0;
-  RIG.other = { skin: A.skin, obj: A.pobj, type: A.type, x: A.x, z: A.z, ry: A.ry, hp: A.hp };
+  RIG.other = { skin: A.skin, obj: A.pobj, type: A.type, paint: A.paint, x: A.x, z: A.z, ry: A.ry, hp: A.hp };
 }
 function rigReset() {
   if (RIG.skin === 'npc' && RIG.obj) { car.remove(RIG.obj); }
@@ -3170,13 +3215,13 @@ function jackVehicle(v) {
   addCrime(cop ? 7 : 3.5, cop ? 'Stole a police car' : 'Carjacking', x, z); respectDelta(-1.5); GM.karma -= 2; panic(x, z, 16, .1);
   vehicles.splice(i, 1); trafficGroup.remove(v.grp);
   // park whatever we were driving, then become the stolen vehicle
-  const A = { skin: RIG.skin, obj: RIG.obj, type: RIG.type, x: car.position.x, z: car.position.z, ry: car.rotation.y, hp: GM.carHp };
+  const A = { skin: RIG.skin, obj: RIG.obj, type: RIG.type, paint: RIG.paint, x: car.position.x, z: car.position.z, ry: car.rotation.y, hp: GM.carHp };
   if (A.skin === 'aur') { const g = ensureAurParked(); g.visible = true; poseGrp(g, A.x, A.z, A.ry); A.obj = g; }
   else { car.remove(A.obj); A.obj.position.set(0, 0, 0); A.obj.rotation.set(0, 0, 0); parkGroup.add(A.obj); poseGrp(A.obj, A.x, A.z, A.ry); }
   if (RIG.other && RIG.other.skin === 'npc' && RIG.other.obj) { parkGroup.remove(RIG.other.obj); }
   RIG.other = A;
   chassis.visible = false; v.grp.position.set(0, 0, 0); v.grp.rotation.set(0, 0, 0); car.add(v.grp);
-  RIG.skin = 'npc'; RIG.obj = v.grp; RIG.type = v.type; RIG.k = spec.k; RIG.f = spec.f; GM.carHp = 100;
+  RIG.skin = 'npc'; RIG.obj = v.grp; RIG.type = v.type; RIG.paint = v.paint; RIG.k = spec.k; RIG.f = spec.f; GM.carHp = 100;
   car.position.set(x, groundY(x, z), z); car.rotation.y = yaw; S.speed = 0; S.gear = 'P';
   hero.visible = false; mode = 'drive'; setUiMode(); releaseInputs(); idleT = 0; camSnap = 1; GM.jacked = (GM.jacked || 0) + 1;
   toast('{{car-side}} You took a ' + spec.n.toLowerCase() + '! ' + (cop ? 'Cops are on you.' : 'Get away before the cops show up.'), 3600); blip(180, .12, .2, 'square');
@@ -3264,11 +3309,11 @@ function updateWorld(dt, now) {
   }
   clerkT -= dt; if (clerkT <= 0) { clerkT = .6; syncClerks(fx, fz); }
   for (let i = vehicles.length - 1; i >= 0; i--) {
-    const v = vehicles[i]; updateVehicle(v, dt);
+    const v = vehicles[i]; updateVehicle(v, dt); carSolid(v, dt);
     // collisions with the player's car
     if (mode === 'drive' || mode === 'entering' || mode === 'exiting') {
       const d = dist2(v.x, v.z, car.position.x, car.position.z), lim = (v.L + 4.5) * .5 - .2;
-      if (d < lim && v.hit <= 0 && crashHook(v, d)) {
+      if (d < lim && v.hit <= 0 && !(FLY.on && FLY.alt > 2.5) && crashHook(v, d)) {
         v.hit = 2.2; shake = Math.min(1, Math.abs(S.speed) / 18 + .2); blip(100, .15, .18, 'triangle'); S.speed *= .45;
         const nx = (car.position.x - v.x) / (d || 1), nz = (car.position.z - v.z) / (d || 1); car.position.x += nx * .8; car.position.z += nz * .8;
         if (Math.abs(S.speed) > 6) toast('Crash!');
@@ -3278,7 +3323,7 @@ function updateWorld(dt, now) {
   }
   for (let i = peds.length - 1; i >= 0; i--) {
     const p = peds[i]; const gone = updatePed(p, dt);
-    if (mode === 'drive' && Math.abs(S.speed) > 3 && p.hit <= 0 && p.px) {
+    if (mode === 'drive' && Math.abs(S.speed) > 3 && p.hit <= 0 && p.px && !(FLY.on && FLY.alt > 1.5)) {
       if (dist2(p.px, p.pz, car.position.x + Math.sin(car.rotation.y) * 1.2, car.position.z + Math.cos(car.rotation.y) * 1.2) < 1.5) {
         p.hit = 2.6; p.talk = false; blip(140, .12, .16, 'triangle'); shake = .5; addCrime(4, 'Hit and run', car.position.x, car.position.z); if (spend(Math.min(30, GM.cash))) toast('Watch the road! Fine paid.'); else toast('Watch the road!');
       }
@@ -3379,7 +3424,7 @@ function respawnAt(x, z, msg) {
 }
 function clearWanted() {
   GM.heat = 0; GM.stars = 0; GM.bust = 0;
-  for (const c of cops) { if (c.grp.parent) c.grp.parent.remove(c.grp); const k = vehicles.indexOf(c); if (k >= 0) vehicles.splice(k, 1); } cops.length = 0;
+  for (const c of cops) { if (c.grp.parent) c.grp.parent.remove(c.grp); if (c.cleanup) c.cleanup(); const k = vehicles.indexOf(c); if (k >= 0) vehicles.splice(k, 1); } cops.length = 0;
   for (const o of officers) { copGroup.remove(o.rig.obj); disposeHuman(o.rig); } officers.length = 0;
 }
 function hurtPlayer(n) {
@@ -3454,11 +3499,11 @@ function melee(dmg, reach) {
 function attack() {
   if (uiLocked() || mode !== 'walk' || heroAct.cd > 0) return;
   if (GM.drawn && GM.gun) { shoot(); return; }
-  heroAct.kind = 'punch'; heroAct.t = 0; heroAct.dur = .3; heroAct.cd = .45; melee(26, 1.7);
+  heroAct.kind = 'punch'; heroAct.t = 0; heroAct.dur = .3; heroAct.cd = .45; melee(26 * strMul(), 1.7);
 }
 function kick() {
   if (uiLocked() || mode !== 'walk' || heroAct.cd > 0) return;
-  heroAct.kind = 'kick'; heroAct.t = 0; heroAct.dur = .4; heroAct.cd = .75; melee(36, 1.95);
+  heroAct.kind = 'kick'; heroAct.t = 0; heroAct.dur = .4; heroAct.cd = .75; melee(36 * strMul(), 1.95);
 }
 function toggleGun() {
   if (uiLocked()) return;
@@ -3532,6 +3577,7 @@ function makeOfficer(x, z) {
   return { rig, x, z, yaw: 0, hp: 80, ko: false, koT: 0, shootT: rnd(.6, 1.4), atkA: 9, ld: 0 };
 }
 function updateCop(c, dt) {
+  if (c.block) { updateBlockCop(c, dt); return; }
   const onFoot = mode !== 'drive', tx = onFoot ? hero.position.x : car.position.x, tz = onFoot ? hero.position.z : car.position.z;
   const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz) || 1, active = GM.stars > 0;
   let vT = active ? Math.min(20 + GM.stars * 3.2, d * .9 + 4) : 9;
@@ -3541,16 +3587,16 @@ function updateCop(c, dt) {
   const want = active ? Math.atan2(dx, dz) : c.yaw + .0;
   c.yaw += clamp(angDiff(c.yaw, want), -1, 1) * Math.min(2.6, Math.abs(c.v) * .3) * dt * (c.rev > 0 ? -1 : 1);
   c.x += Math.sin(c.yaw) * c.v * dt; c.z += Math.cos(c.yaw) * c.v * dt;
-  collideCircle(c.x, c.z, 1.4);
+  collideCircle(c.x, c.z, c.cr || 1.4);
   if (chit) { c.x += cpx; c.z += cpz; c.v *= .7; c.stuck += dt; } else c.stuck = Math.max(0, c.stuck - dt);
   if (c.stuck > 1.1) { c.rev = .9; c.stuck = 0; }
   for (const o of cops) if (o !== c) { const ddx = c.x - o.x, ddz = c.z - o.z, dd = Math.hypot(ddx, ddz); if (dd < 3 && dd > .01) { c.x += ddx / dd * .05; c.z += ddz / dd * .05; } }
-  c.hitCd -= dt;
+  c.hitCd -= dt; copShoot(c, dt, d);
   if (mode === 'drive') {
     const pd = dist2(c.x, c.z, car.position.x, car.position.z);
     if (pd < 3.5 && c.hitCd <= 0) { c.hitCd = .9; S.speed *= .72; c.v *= .6; const nx = (car.position.x - c.x) / (pd || 1), nz = (car.position.z - c.z) / (pd || 1); car.position.x += nx * .7; car.position.z += nz * .7; shake = Math.min(1, .3 + Math.abs(S.speed) / 30); blip(100, .12, .15, 'triangle'); GM.carHp = Math.max(0, GM.carHp - 4); }
   }
-  c.grp.position.set(c.x, 0, c.z); c.grp.rotation.y = c.yaw;
+  c.grp.position.set(c.x, 0, c.z); c.grp.rotation.y = c.yaw; if (c.rig) riderPose(c, dt); carSolid(c, dt);
 }
 function updateOfficer(o, dt) {
   const rig = o.rig;
@@ -3563,7 +3609,7 @@ function updateOfficer(o, dt) {
   let act = null, ap = 1, spd = 0;
   if (gun && d < 26 && d > 6) {
     o.shootT -= dt; rig.obj.rotation.y = o.yaw;
-    if (o.shootT <= 0) { o.shootT = rnd(.9, 1.6); sfx.gun(); o.atkA = 0; if (Math.random() < .3) hurtPlayer(7); }
+    if (o.shootT <= 0) { o.shootT = rnd(.9, 1.6); sfx.gun(); o.atkA = 0; if (Math.random() < .18 + GM.stars * .06) hurtPlayer(7); }
   } else if (d > 1.4) { spd = 3.9; o.x += Math.sin(o.yaw) * spd * dt; o.z += Math.cos(o.yaw) * spd * dt; }
   else { o.shootT -= dt; if (o.shootT <= 0) { o.shootT = 1.3; o.atkA = 0; if (mode === 'walk') hurtPlayer(3); } }
   o.atkA += dt; if (o.atkA < .3) { act = gun && d > 3 ? 'shoot' : 'punch'; ap = o.atkA / .3; }
@@ -3575,8 +3621,7 @@ function updateOfficer(o, dt) {
 function updateLaw(dt) {
   const fx = focusX(), fz = focusZ(), onFoot = mode !== 'drive';
   if (GM.stars > 0) {
-    GM.copT -= dt; const want = Math.min(6, 1 + GM.stars);
-    if (GM.copT <= 0 && cops.length < want) { GM.copT = 2.5; spawnCop(fx, fz); }
+    GM.copT -= dt; lawSpawn(fx, fz);
     let seen = false; for (const c of cops) if (dist2(c.x, c.z, fx, fz) < 65) seen = true; for (const o of officers) if (dist2(o.x, o.z, fx, fz) < 65) seen = true;
     if (seen) GM.unseen = 0; else { GM.unseen += dt; if (GM.unseen > 16) { GM.heat -= dt * 1.5; if (GM.heat < .5) GM.heat = 0; recalcStars(); } }
   }
@@ -3589,8 +3634,8 @@ function updateLaw(dt) {
       if (GM.stars > 0 && pd < 38) { const k = vehicles.indexOf(c); if (k >= 0) vehicles.splice(k, 1); c.lane = false; }
     } else updateCop(c, dt);
     const ph = Math.floor(nowS() * 5) % 2 === 0, act = GM.stars > 0; c.red.visible = ph && act; c.blue.visible = !ph && act;
-    if (GM.stars === 0 && !c.lane) { c.ld += dt; if (c.ld > 8 || pd > 200) { c.grp.parent.remove(c.grp); cops.splice(i, 1); } }
-    else if (!c.lane && pd > 260) { c.grp.parent.remove(c.grp); cops.splice(i, 1); }
+    if (GM.stars === 0 && !c.lane) { c.ld += dt; if (c.ld > 8 || pd > 200) dropCopAt(i); }
+    else if (!c.lane && pd > 260) dropCopAt(i);
   }
   for (let i = officers.length - 1; i >= 0; i--) { if (updateOfficer(officers[i], dt)) { copGroup.remove(officers[i].rig.obj); disposeHuman(officers[i].rig); officers.splice(i, 1); } }
   // being arrested
@@ -3609,7 +3654,7 @@ function crashHook(v, d) {
   if (GM.crashCd > 0) return true;
   GM.crashCd = .7;
   const spd = Math.abs(S.speed), dmg = Math.min(22, spd * .8 + v.v * .35);
-  GM.carHp = Math.max(0, GM.carHp - dmg); if (v.agg) sfx.honk();
+  GM.carHp = Math.max(0, GM.carHp - dmg * upA()); if (v.agg) sfx.honk();
   if (spd > 9 && !v.agg) addCrime(2, 'Reckless driving', car.position.x, car.position.z);
   if (GM.carHp < 25 && !GM._carWarn) { GM._carWarn = true; toast('The Aurelion is badly damaged — repair it at a charging station'); }
   if (GM.carHp > 40) GM._carWarn = false;
@@ -3852,7 +3897,7 @@ let smokeT = 0;
 function carImpact() {
   if (GM.crashCd > 0) return; const spd = Math.abs(S.speed); if (spd < 3) return;
   GM.crashCd = .45; const dmg = Math.min(30, (spd - 2) * 1.15);
-  GM.carHp = Math.max(0, GM.carHp - dmg); shake = Math.min(1, spd / 18);
+  GM.carHp = Math.max(0, GM.carHp - dmg * upA()); shake = Math.min(1, spd / 18);
   fxSparks(car.position.x + Math.sin(car.rotation.y) * 2, .7, car.position.z + Math.cos(car.rotation.y) * 2, 10);
   chassis.rotation.z += (Math.random() - .5) * .08; blip(90, .18, .22, 'triangle'); sfxNoise(.2, 900, .25);
   if (GM.carHp < 30) toast('Aurelion is badly damaged — repair it at a charging station');
@@ -3912,7 +3957,7 @@ function updateActivity(dt) {
   const A = ACT; A.t += dt; const p = clamp(A.t / A.dur, 0, 1);
   hero.position.set(A.x, groundY(A.x, A.z) + (A.dy || 0), A.z); hero.rotation.y = A.yaw; hero.scale.setScalar(1);
   const lie = A.lie ? ease(clamp(A.t / .8, 0, 1)) : 0; heroH.obj.rotation.x = -1.5 * lie; heroH.obj.position.y = 0;
-  animHuman(heroH, 0, dt, { sit: A.sit, task: A.kind, lean: A.lean });
+  animHuman(heroH, 0, dt, { sit: A.sit, task: A.kind, lean: A.lean, fast: A.fast, ph: A.ph });
   if (A.hrs) gameHour = (A.h0 + A.hrs * p) % 24;
   $('#actFill').style.width = (p * 100).toFixed(0) + '%';
   A.tick -= dt; if (A.tick <= 0 && audio.ctx && soundOn) {
@@ -3920,6 +3965,7 @@ function updateActivity(dt) {
     else if (A.kind === 'brush') { A.tick = .12; sfxNoise(.08, 3200, .04, 'highpass'); }
     else if (A.kind === 'shower') { A.tick = .18; sfxNoise(.25, 5200, .06, 'highpass'); }
     else if (A.kind === 'tv') { A.tick = 1.4; blip(rnd(200, 520), .3, .015, 'triangle'); }
+    else if (A.kind === 'dance') { A.tick = A.fast ? .25 : .5; blip(70, .1, .06, 'sine'); }
     else if (A.kind === 'nap') { A.tick = 1.6; blip(110, .6, .02, 'sine'); }
     else A.tick = 1;
   }
@@ -3937,6 +3983,17 @@ function taskPose(b, h, o) {
     case 'toilet': _hs(b, HB.shL, -.7); _hs(b, HB.elL, -.9); _hs(b, HB.shR, -.7); _hs(b, HB.elR, -.9); _hs(b, HB.head, .35); break;
     case 'brush': _hs(b, HB.shR, -2.0 + Math.sin(T * 14) * .12, 0, -.15); _hs(b, HB.elR, -2.05 + Math.sin(T * 14) * .22); _hs(b, HB.shL, -.7); _hs(b, HB.elL, -.8); _hs(b, HB.head, .2); break;
     case 'shower': _hs(b, HB.shR, -2.7 + Math.sin(T * 6) * .22, 0, -.3); _hs(b, HB.elR, -1.4 + Math.sin(T * 6) * .35); _hs(b, HB.shL, -2.5 + Math.cos(T * 6) * .2, 0, .3); _hs(b, HB.elL, -1.5); _hs(b, HB.head, -.25 + Math.sin(T * 3) * .1); break;
+    case 'dance': { const ph = (o.ph || 0) + T * (o.fast ? 7 : 5), s = Math.sin(ph), c = Math.cos(ph), v = (o.ph || 0) % 3;
+      b[HB.hips].position.y = h.hipsY - .07 - Math.abs(s) * .06; b[HB.hips].rotation.z = s * .12; b[HB.spine].rotation.set(.05, c * .25, -s * .08); b[HB.chest].rotation.set(0, -c * .2, 0);
+      _hs(b, HB.hipL, -.25 + Math.max(0, s) * .55); _hs(b, HB.hipR, -.25 + Math.max(0, -s) * .55); _hs(b, HB.knL, .5 + Math.max(0, s) * .6); _hs(b, HB.knR, .5 + Math.max(0, -s) * .6);
+      if (v < 1) { _hs(b, HB.shL, -2.6 + s * .35, 0, .5); _hs(b, HB.shR, -2.6 - s * .35, 0, -.5); _hs(b, HB.elL, -.5); _hs(b, HB.elR, -.5); }
+      else if (v < 2) { _hs(b, HB.shL, -1.2 + s * .6, 0, .3); _hs(b, HB.shR, -1.2 - s * .6, 0, -.3); _hs(b, HB.elL, -1.5 - c * .4); _hs(b, HB.elR, -1.5 + c * .4); }
+      else { _hs(b, HB.shL, -2.9, 0, .15 + s * .3); _hs(b, HB.shR, -.4 + c * .5, 0, -.5); _hs(b, HB.elL, -.2); _hs(b, HB.elR, -1.2); }
+      _hs(b, HB.head, .05, s * .2); break; }
+    case 'spray': _hs(b, HB.shL, -1.35, 0, .15); _hs(b, HB.elL, -.3); _hs(b, HB.shR, -1.45, 0, -.15); _hs(b, HB.elR, -.25); _hs(b, HB.spine, .12); _hs(b, HB.head, 0); break;
+    case 'phone': _hs(b, HB.shR, -1.3, 0, -.2); _hs(b, HB.elR, -1.7); _hs(b, HB.shL, -.2); _hs(b, HB.elL, -.2); _hs(b, HB.head, .35); break;
+    case 'scrub': b[HB.hips].position.y -= .22; _hs(b, HB.hipL, -.9); _hs(b, HB.hipR, -.9); _hs(b, HB.knL, 1.5); _hs(b, HB.knR, 1.5); _hs(b, HB.spine, .45); _hs(b, HB.shR, -1.3 + Math.sin(T * 8) * .35, 0, -.1); _hs(b, HB.elR, -.5); _hs(b, HB.shL, -1.1, 0, .1); _hs(b, HB.elL, -.6); _hs(b, HB.head, -.2); break;
+    case 'laundry': _hs(b, HB.spine, .7 + Math.sin(T * 1.5) * .05); _hs(b, HB.shL, -1.1, 0, .12); _hs(b, HB.shR, -1.1, 0, -.12); _hs(b, HB.elL, -.4); _hs(b, HB.elR, -.4); _hs(b, HB.head, -.25); break;
     case 'nap': _hs(b, HB.shL, 0, 0, .12); _hs(b, HB.shR, 0, 0, -.12); _hs(b, HB.elL, -.15); _hs(b, HB.elR, -.15); _hs(b, HB.head, 0); break;
   }
 }
@@ -3946,20 +4003,20 @@ const hX = x => x + IX, hZ = z => z + IZ;
 function homeCheck(what) { if (!isOwned(INT.plan)) { toast(what); return false; } return true; }
 homeShower = function () {
   if (!homeCheck('You cannot use a stranger\'s shower.')) return;
-  startActivity({ kind: 'shower', label: 'Taking a shower…', dur: 6, x: hX(-5.1), z: hZ(2.4), yaw: 0, hrs: .25, out: [hX(-5.0), hZ(3.5)], done: () => { GM.hygiene = 100; sfx.cash(); toast('Squeaky clean. People will stand closer now.'); } });
+  startActivity({ kind: 'shower', label: 'Taking a shower…', dur: 6, x: hX(-9.9), z: hZ(1.6), yaw: 0, hrs: .25, out: [hX(-7.2), hZ(3.4)], done: () => { GM.hygiene = 100; sfx.cash(); toast('Squeaky clean. People will stand closer now.'); } });
 };
 function homeToilet() {
   if (!homeCheck('This is not your bathroom.')) return;
-  startActivity({ kind: 'toilet', label: 'Using the toilet…', dur: 4.5, x: hX(-3.3), z: hZ(4.2), yaw: Math.PI, sit: .5, out: [hX(-3.3), hZ(3.4)], hrs: .1, done: () => { GM.bladder = 0; sfxNoise(1.2, 420, .18, 'lowpass'); toast('{{toilet}} Flushed. Much better.'); } });
+  startActivity({ kind: 'toilet', label: 'Using the toilet…', dur: 4.5, x: hX(-5.75), z: hZ(7.3), yaw: Math.PI, sit: .5, out: [hX(-5.75), hZ(5.5)], hrs: .1, done: () => { GM.bladder = 0; sfxNoise(1.2, 420, .18, 'lowpass'); toast('{{toilet}} Flushed. Much better.'); } });
 }
 function homeBrush() {
   if (!homeCheck('Use your own toothbrush!')) return;
-  startActivity({ kind: 'brush', label: 'Brushing teeth…', dur: 4, x: hX(-4.5), z: hZ(3.9), yaw: 0, out: [hX(-4.5), hZ(3.5)], hrs: .08, done: () => { GM.breath = 100; respectDelta(.2); toast('Fresh breath. Confidence up.'); } });
+  startActivity({ kind: 'brush', label: 'Brushing teeth…', dur: 4, x: hX(-8.1), z: hZ(6.5), yaw: 0, out: [hX(-8.1), hZ(5.4)], hrs: .08, done: () => { GM.breath = 100; respectDelta(.2); toast('Fresh breath. Confidence up.'); } });
 }
 homeFridge = function () {
   if (!homeCheck('Not your fridge!')) return;
-  openPanel({ title: 'Fridge', sub: GM.fridge + ' MEALS STORED', msg: GM.fridge ? 'Plenty to eat. Buy groceries at any mart to restock.' : 'Empty. Buy groceries at a mart ($14 for 4 meals).', build() { return { sections: [{ items: [
-    { label: 'Cook & eat a meal', ic: 'utensils', icc: '#ff9f0a', sub: '+35 energy', run: () => { if (GM.fridge < 1) return 'The fridge is empty.'; if (GM.energy > 96) return 'You are not hungry.'; GM.fridge--; startActivity({ kind: 'eat', label: 'Eating jollof & chicken…', dur: 7, x: hX(3.25), z: hZ(.3), yaw: Math.PI, sit: .5, out: [hX(3.25), hZ(1.5)], hrs: .3, done: () => { GM.ate++; GM.energy = Math.min(100, GM.energy + 35); toast('Home-cooked jollof. Energy ' + Math.round(GM.energy) + '%.'); } }); return ''; } },
+  bubbleOpen({ title: 'Fridge', sub: GM.fridge + ' MEALS STORED', msg: GM.fridge ? 'Plenty to eat. Buy groceries at any mart to restock.' : 'Empty. Buy groceries at a mart ($14 for 4 meals).', build() { return { sections: [{ items: [
+    { label: 'Cook & eat a meal', ic: 'utensils', icc: '#ff9f0a', sub: '+35 energy', run: () => { if (GM.fridge < 1) return 'The fridge is empty.'; if (GM.energy > 96) return 'You are not hungry.'; GM.fridge--; startActivity({ kind: 'eat', label: 'Eating jollof & chicken…', dur: 7, x: hX(6.1), z: hZ(-2.9), yaw: Math.PI, sit: .5, out: [hX(6.1), hZ(-1.5)], hrs: .3, done: () => { GM.ate++; GM.energy = Math.min(100, GM.energy + 35); toast('Home-cooked jollof. Energy ' + Math.round(GM.energy) + '%.'); } }); return ''; } },
     { label: 'Drink water', ic: 'glass-water', icc: '#0a84ff', run: () => { GM.energy = Math.min(100, GM.energy + 2); GM.bladder = (GM.bladder || 0) + 6; return 'Refreshing.'; } },
     { label: 'Close', run: () => { closePanel(); return ''; } }] }] }; } });
 };
@@ -3970,8 +4027,8 @@ homeTV = function () {
 };
 homeBed = function () {
   if (!homeCheck('This is not your place — buy it first (the desk).')) return;
-  const go = (h, full) => { startActivity({ kind: 'nap', label: full ? 'Sleeping until morning… Zzz' : 'Napping… Zzz', dur: 6 + Math.min(h, 8) * .5, x: hX(-3.35), z: hZ(-3.55), yaw: Math.PI / 2, lie: true, dy: .66, out: [hX(-1.6), hZ(-2.6)], hrs: h, done: () => { GM.hp = full ? 100 : Math.min(100, GM.hp + 8 * h); GM.energy = Math.min(100, GM.energy + (full ? 12 : 2 * h)); if (full) store.set('cash', GM.cash); saveGame(true); toast(full ? 'You slept well. It is ' + fmtHour() + ' and you are fully rested.' : 'You feel better. It is ' + fmtHour() + '.'); } }); return ''; };
-  openPanel({ title: 'Bed', sub: 'REST', msg: 'It is ' + fmtHour() + '. Sleep to recover and save your progress.', build() { return { sections: [{ items: [
+  const go = (h, full) => { startActivity({ kind: 'nap', label: full ? 'Sleeping until morning… Zzz' : 'Napping… Zzz', dur: 6 + Math.min(h, 8) * .5, x: hX(-8.6), z: hZ(-5.8), yaw: Math.PI / 2, lie: true, dy: .66, out: [hX(-6.5), hZ(-3.6)], hrs: h, done: () => { GM.energy = Math.min(100, GM.energy + GM.house.bed * 8); GM.hp = full ? 100 : Math.min(100, GM.hp + 8 * h); GM.energy = Math.min(100, GM.energy + (full ? 12 : 2 * h)); if (full) store.set('cash', GM.cash); saveGame(true); toast(full ? 'You slept well. It is ' + fmtHour() + ' and you are fully rested.' : 'You feel better. It is ' + fmtHour() + '.'); } }); return ''; };
+  bubbleOpen({ title: 'Bed', sub: 'REST', msg: 'It is ' + fmtHour() + '. Sleep to recover and save your progress.', build() { return { sections: [{ items: [
     { label: 'Quick nap', ic: 'bed', icc: '#5e5ce6', sub: '1 hour', run: () => go(1, false) },
     { label: 'Long nap', ic: 'bed', icc: '#5e5ce6', sub: '3 hours', run: () => go(3, false) },
     { label: 'Sleep until morning', ic: 'moon', icc: '#0a84ff', sub: 'Heals fully', run: () => go(gameHour >= 7 ? 24 - gameHour + 7 : 7 - gameHour, true) },
@@ -4024,10 +4081,25 @@ function collectDoors(fx, fz, r) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const pl = planCell(ci + i, cj + j); if (pl.doors) for (const d of pl.doors) { const dd = dist2(d.x, d.z, fx, fz); if (dd < r) out.push([d, dd]); } }
   out.sort((a, b) => a[1] - b[1]); return out;
 }
+const poiTex = new Map();
+function poiTexFor(pl) { const k = pl.type + pl.name; let t = poiTex.get(k); if (t) return t; const c = document.createElement('canvas'); c.width = 384; c.height = 160; const x = c.getContext('2d'), col = POI_COLOR[pl.type] || '#ffd24a';
+  x.fillStyle = 'rgba(10,12,18,.88)'; x.beginPath(); x.roundRect(8, 8, 368, 100, 28); x.fill(); x.lineWidth = 6; x.strokeStyle = col; x.stroke();
+  x.fillStyle = col; x.fillRect(30, 26, 38, 64); x.fillStyle = '#0b0e14'; x.fillRect(36, 32, 26, 52); x.fillStyle = col; x.beginPath(); x.arc(56, 60, 3, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.font = '700 30px system-ui,sans-serif'; x.textBaseline = 'middle'; let n = pl.name || pl.type; if (n.length > 16) n = n.slice(0, 15) + '…'; x.fillText(n, 84, 46); x.fillStyle = col; x.font = '600 22px system-ui,sans-serif'; x.fillText('ENTER · ' + pl.type.toUpperCase(), 84, 80);
+  x.fillStyle = col; x.beginPath(); x.moveTo(170, 108); x.lineTo(214, 108); x.lineTo(192, 138); x.fill();
+  t = new THREE.CanvasTexture(c); poiTex.set(k, t); return t; }
+const poiSprites = []; for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true })); s.renderOrder = 42; s.visible = false; scene.add(s); poiSprites.push(s); }
+function updatePoiMarkers() {
+  const fx = focusX(), fz = focusZ(), ci = Math.floor((fx + 7) / 64), cj = Math.floor((fz + 7) / 64), list = [];
+  if (!INT) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const pl = planCell(ci + i, cj + j); if (pl.poi && INT_TYPES.includes(pl.type)) { const d = dist2(pl.door[0], pl.door[1], fx, fz); if (d < 75) list.push([pl, d]); } }
+  list.sort((a, b) => a[1] - b[1]);
+  poiSprites.forEach((s, i) => { const e = i < 3 ? list[i] : null; if (!e || e[1] < 5) { s.visible = false; return; } const [pl, d] = e, k = clamp(d * .03, .7, 1.6); s.material.map = poiTexFor(pl); s.material.needsUpdate = true; s.visible = true; s.scale.set(2.5 * k, 1.05 * k, 1); s.position.set(pl.door[0], 3.6 + Math.sin(performance.now() / 400 + i) * .12, pl.door[1]); });
+}
 function updateDoors(dt) {
+  updatePoiMarkers();
   doorT -= dt; if (doorT > 0 && !(mode === 'drive')) {} 
-  if (doorT <= 0) { doorT = .4; nearDoors = INT ? [] : collectDoors(focusX(), focusZ(), 38).slice(0, 8); }
-  doorSprites.forEach((s, i) => { const e = nearDoors[i]; if (!e || INT || mode === 'drive') { s.visible = false; return; } const d = e[0]; s.visible = true; const k = clamp(dist2(d.x, d.z, focusX(), focusZ()) * .05, .5, 2); s.scale.set(.9 * k, .9 * k, 1); s.position.set(d.x, 3.3 + Math.sin(performance.now() / 350 + i) * .08, d.z); });
+  if (doorT <= 0) { doorT = .4; nearDoors = INT ? [] : collectDoors(focusX(), focusZ(), 24).slice(0, 4); }
+  doorSprites.forEach((s, i) => { const e = nearDoors[i]; if (!e || INT || mode === 'drive' || e[1] < 2.4) { s.visible = false; return; } const d = e[0]; s.visible = true; const k = clamp(dist2(d.x, d.z, focusX(), focusZ()) * .05, .5, 2); s.scale.set(.6 * k, .6 * k, 1); s.position.set(d.x, 3.3 + Math.sin(performance.now() / 350 + i) * .08, d.z); });
 }
 function findDoor() { if (mode !== 'walk' || INT) return null; const px = hero.position.x, pz = hero.position.z; for (const [d, dd] of collectDoors(px, pz, 2.3)) return { kind: 'door', d, text: (d.kind === 'shop' ? 'ENTER SHOP' : 'KNOCK') + ' · DOOR' }; return null; }
 function doorPanel(d) {
@@ -4109,11 +4181,11 @@ function vendorPanel(s) {
 {
   const prevFind = findInteractExtra;
   findInteractExtra = function () {
-    const v = findVendor(); if (v) return v; const d = findDoor(); if (d) return d;
+    const v = findVendor(); if (v) return v; const d = findDoor(); if (d) return d; const w = findWash(); if (w) return w;
     const r = prevFind(); if (r && r.kind === 'jack' && r.v.driverP && !r.v.driverP.ko && r.v.driverP.mood === 'fight') return null; return r;
   };
   const prevAct = interactExtra;
-  interactExtra = function (it) { if (it.kind === 'vendor') vendorPanel(it.s); else if (it.kind === 'door') doorPanel(it.d); else prevAct(it); };
+  interactExtra = function (it) { if (it.kind === 'vendor') vendorPanel(it.s); else if (it.kind === 'door') doorPanel(it.d); else if (it.kind === 'wash') washCar(); else prevAct(it); };
 }
 /* needs and updates */
 GM.bladder = GM.bladder || 10; GM.breath = GM.breath === undefined ? 60 : GM.breath;
@@ -4124,7 +4196,7 @@ function updateNeeds(dt) {
   if (GM.bladder >= 100 && !ACT.on) { GM.bladder = 15; GM.hygiene = Math.max(0, GM.hygiene - 35); respectDelta(-1.5); toast('You could not hold it any longer. Embarrassing!', 3400); }
 }
 function updateExtras2(dt) {
-  updateStalls(dt); updateDoors(dt); updateJackHolds(dt); updateNeeds(dt);
+  updateStalls(dt); updateDoors(dt); updateJackHolds(dt); updateNeeds(dt); updateExtras3(dt);
 }
 
 function pedPanel(p) {
@@ -4209,7 +4281,7 @@ function phonePanel() {
       A('Gigs', 'taxi', '#f2b01e', () => { gigsApp(); return ''; }),
       A('Contacts', 'address-book', '#64748b', () => { contactsApp(); return ''; }),
       A('Map', 'map-location-dot', '#14b8a6', () => { closePanel(); toggleMap(true); return ''; }),
-      A('Cab', 'car-side', '#22c55e', () => { closePanel(); ridePanel('taxi'); return ''; }),
+      A('Cab', 'car-side', '#22c55e', () => { cabApp(); return ''; }),
       A('Race', 'flag-checkered', '#2b2b30', () => { if (GM.race) { GM.race = null; clearWaypoint(); return 'Race cancelled.'; } closePanel(); const m = startRace(); if (m && m.indexOf('Race started') < 0) toast(m); return ''; }),
       A('Radio', 'radio', '#ff375f', () => { cycleRadio(); return radioI < 0 ? 'Radio off.' : 'Tuned to ' + STATIONS[radioI].n + '.'; }),
       A('Trophies', 'trophy', '#d4a017', () => { achPanel(); return ''; }, GM.ach.length || ''),
@@ -4230,6 +4302,697 @@ function contactPanel(c) {
 }
 function togglePhone() { if (uiLocked()) { if (panelOpen) closePanel(); return; } if (mode === 'walk' || mode === 'drive') phonePanel(); }
 $('#phoneBtn').addEventListener('click', togglePhone);
+
+/* =========================================================
+   v1.2: tiered police, hospital respawn, garage, VoltChat, calls, cab booking, fire service
+   ========================================================= */
+/* ---------- tiered police ---------- */
+const LAW = { blocks: [], bt: 0 };
+function dropCopAt(i) { const c = cops[i]; if (c.grp.parent) c.grp.parent.remove(c.grp); if (c.cleanup) c.cleanup(); cops.splice(i, 1); }
+function spawnCopK(fx, fz, kind) {
+  const axis = Math.random() < .5 ? 'z' : 'x', dir = Math.random() < .5 ? 1 : -1, across = axis === 'z' ? fx : fz, base = axis === 'z' ? fz : fx;
+  const rc = 64 * (Math.round(across / 64) + Math.floor(Math.random() * 3) - 1), s = base + (Math.random() < .5 ? -1 : 1) * rnd(70, 120);
+  const m0 = ((s % 64) + 64) % 64; if (m0 < 14 || m0 > 50) return;
+  let grp, red, blue, rig = null, type = 'police', L = VEH.police.L, cleanup = null, cr = 1.4;
+  if (kind === 'bike') {
+    grp = new THREE.Group(); grp.add(new THREE.Mesh(vehicleGeo('moto', '#1f3a73'), flatMat));
+    rig = makeHuman(copLook(), 0); rig.obj.position.set(0, 0, -.25); grp.add(rig.obj);
+    red = new THREE.Mesh(new THREE.BoxGeometry(.16, .12, .16), new THREE.MeshBasicMaterial({ color: 0xff2030 })); blue = new THREE.Mesh(new THREE.BoxGeometry(.16, .12, .16), new THREE.MeshBasicMaterial({ color: 0x2a60ff }));
+    red.position.set(-.14, 1.3, .55); blue.position.set(.14, 1.3, .55); grp.add(red, blue);
+    type = 'moto'; L = (VEH.moto || VEH.police).L; cr = .9; cleanup = () => disposeHuman(rig);
+  } else { const m = makeCopMesh(); grp = m.grp; red = m.red; blue = m.blue; }
+  trafficGroup.add(grp);
+  const c = { grp, red, blue, type, L, axis, dir, rc, s, v: 14, vt: 24, yaw: yawFor(axis, dir), yawT: yawFor(axis, dir), tj: null, dec: null, turn: 0, hit: 0, rig, ang: 0, agg: true, runRed: true, cop: true, lane: true, x: 0, z: 0, stuck: 0, rev: 0, dropped: false, ld: 0, hitCd: 0, kind: kind || 'car', cr, cleanup, shootT: rnd(1, 2), paint: kind === 'bike' ? '#1f3a73' : '#f4f4f4' };
+  vehicles.push(c); cops.push(c);
+}
+function spawnOfficerNear(fx, fz) {
+  const a = Math.random() * 6.28, d = rnd(30, 44), x = fx + Math.sin(a) * d, z = fz + Math.cos(a) * d;
+  collideCircle(x, z, .6); if (chit) return false; officers.push(makeOfficer(x, z)); return true;
+}
+function maybeRoadblock() {
+  LAW.blocks = LAW.blocks.filter(set => set.some(c => cops.includes(c)));
+  const max = GM.stars >= 5 ? 2 : 1; if (LAW.blocks.length >= max || LAW.bt > nowS() || mode !== 'drive' || Math.abs(S.speed) < 5) return;
+  const yaw = car.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), alongX = Math.abs(fx) > Math.abs(fz);
+  let ax = car.position.x + fx * 125, az = car.position.z + fz * 125;
+  if (alongX) { const m = ((ax % 64) + 64) % 64; if (m < 14 || m > 50) ax += Math.sign(fx || 1) * 26; az = 64 * Math.round(car.position.z / 64); }
+  else { const m = ((az % 64) + 64) % 64; if (m < 14 || m > 50) az += Math.sign(fz || 1) * 26; ax = 64 * Math.round(car.position.x / 64); }
+  const set = [], cy = alongX ? 0 : Math.PI / 2;
+  for (const k of [-1, 0, 1]) {
+    const x = alongX ? ax : ax + k * 4.6, z = alongX ? az + k * 4.6 : az, m = makeCopMesh(); trafficGroup.add(m.grp); m.grp.position.set(x, 0, z); m.grp.rotation.y = cy;
+    const c = { grp: m.grp, red: m.red, blue: m.blue, type: 'police', L: VEH.police.L, x, z, yaw: cy, v: 0, vt: 0, block: true, cop: true, lane: false, kind: 'block', ld: 0, hitCd: 0, stuck: 0, rev: 0, agg: true, cr: 1.6, shootT: 1 };
+    cops.push(c); set.push(c);
+  }
+  for (const k of [-1, 1]) { const ox = alongX ? ax + Math.sign(fx || 1) * 5 : ax + k * 2.4, oz = alongX ? az + k * 2.4 : az + Math.sign(fz || 1) * 5; officers.push(makeOfficer(ox, oz)); }
+  LAW.blocks.push(set); LAW.bt = nowS() + 35; toast('{{triangle-exclamation}} Police roadblock ahead!', 2600); sfx.honk && sfx.honk();
+}
+function updateBlockCop(c, dt) {
+  c.grp.position.set(c.x, groundY(c.x, c.z), c.z); c.grp.rotation.y = c.yaw; c.hitCd -= dt; carSolid(c, dt);
+  if (false) {
+    const pd = dist2(c.x, c.z, car.position.x, car.position.z);
+    if (pd < 3.6) { const nx = (car.position.x - c.x) / (pd || 1), nz = (car.position.z - c.z) / (pd || 1); car.position.x += nx * (3.6 - pd); car.position.z += nz * (3.6 - pd); if (c.hitCd <= 0) { c.hitCd = .8; GM.carHp = Math.max(0, GM.carHp - Math.min(14, Math.abs(S.speed) * .6)); S.speed *= -.2; shake = Math.min(1, .5 + Math.abs(S.speed) / 20); blip(90, .15, .2, 'triangle'); } }
+  }
+}
+function copShoot(c, dt, d) {
+  if (c.block || GM.stars < 5 || d > 38 || d < 3) return; c.shootT -= dt; if (c.shootT > 0) return; c.shootT = rnd(.9, 1.6); sfx.gun();
+  if (mode === 'drive') { GM.carHp = Math.max(0, GM.carHp - 2.5); if (Math.random() < .16) hurtPlayer(5); } else if (Math.random() < .3) hurtPlayer(6);
+}
+function lawSpawn(fx, fz) {
+  const s = GM.stars, drive = mode === 'drive'; if (GM.copT > 0) return; GM.copT = 2.2;
+  const cnt = k => cops.filter(c => !c.block && c.kind === k).length;
+  const wantCar = s <= 1 ? (drive ? 1 : 0) : s === 2 ? 0 : s === 3 ? 1 : s === 4 ? 3 : s === 5 ? 5 : 7;
+  const wantBike = s < 2 ? 0 : s === 2 ? 2 : s === 3 ? 3 : s === 4 ? 2 : s === 5 ? 3 : 4;
+  const wantOff = s === 1 ? (drive ? 0 : 3) : 0;
+  if (cnt('bike') < wantBike) { spawnCopK(fx, fz, 'bike'); return; }
+  if (cnt('car') < wantCar) { spawnCopK(fx, fz, 'car'); return; }
+  if (officers.filter(o => !o.ko).length < wantOff) { spawnOfficerNear(fx, fz); return; }
+  if (s >= 4) maybeRoadblock();
+}
+
+/* ---------- death: wake up in hospital with only your car ---------- */
+hurtPlayer = function (n) {
+  flashHurt(); GM.hp -= n; shake = Math.max(shake, .25); sfx.hurt();
+  if (GM.hp <= 0) wasted();
+};
+function wasted() {
+  if (ACT.on) endActivity(false);
+  const hp = nearestPOI(['hospital'], hero.position.x, hero.position.z, 10), lost = GM.cash;
+  GM.cash = 0; money(); GM.gun = false; GM.ammo = 0; GM.drawn = false; store.set('gun', false); GM.hp = 100; GM.energy = Math.max(GM.energy, 40); clearWanted();
+  let x = -9, z = 22, nx = 0, nz = 1; if (hp) { nx = hp.n ? hp.n[0] : 0; nz = hp.n ? hp.n[1] : 1; x = hp.door[0] + nx * 2.4; z = hp.door[1] + nz * 2.4; }
+  respawnAt(x, z, '');
+  if (hp) { const cx = hp.door[0] + nx * 7 - nz * 4.5, cz = hp.door[1] + nz * 7 + nx * 4.5; car.position.set(cx, groundY(cx, cz), cz); car.rotation.y = Math.atan2(-nz, nx); heroYaw = Math.atan2(nx, nz); }
+  toast('WASTED — you wake up at ' + (hp ? hp.name : 'a hospital') + '. They kept your wallet' + (lost ? ' ($' + lost + ')' : '') + ' and weapons. Only your Aurelion was returned.', 5200);
+  news('Voltage was rushed to hospital after a violent encounter');
+}
+
+/* ---------- fire service ---------- */
+const fireCalls = [];
+function makeFireMesh() {
+  const g = new THREE.Group(); g.add(new THREE.Mesh(vehicleGeo('ambulance', '#c81e1e'), flatMat)); const m = new THREE.MeshLambertMaterial({ color: 0xe8e8e8 });
+  for (const x of [-.25, .25]) { const r = new THREE.Mesh(new THREE.BoxGeometry(.08, .1, 3.6), m); r.position.set(x, 2.78, -.2); g.add(r); }
+  for (let k = 0; k < 6; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry(.5, .06, .06), m); r.position.set(0, 2.78, -1.8 + k * .65); g.add(r); }
+  return g;
+}
+function callFireTruck(sc) {
+  if (fireCalls.some(f => f.sc === sc)) return;
+  if (!SCENE_DEFS.fire._w) { SCENE_DEFS.fire._w = 1; const p0 = SCENE_DEFS.fire.panel; SCENE_DEFS.fire.panel = function (s) { const was = s.fire; p0.call(this, s); if (was > 0 && s.fire <= 0) s.byPlayer = true; }; }
+  const x = sc.fx, z = sc.fz, axis = Math.random() < .5 ? 'z' : 'x', dir = Math.random() < .5 ? 1 : -1, across = axis === 'z' ? x : z, base = axis === 'z' ? z : x;
+  const rc = 64 * (Math.round(across / 64) + Math.floor(Math.random() * 3) - 1), s = base + (Math.random() < .5 ? -1 : 1) * rnd(110, 160), m0 = ((s % 64) + 64) % 64;
+  const grp = makeFireMesh(); trafficGroup.add(grp);
+  const v = { grp, type: 'ambulance', L: VEH.ambulance.L, axis, dir, rc, s: m0 < 14 || m0 > 50 ? s + 20 : s, v: 12, vt: 19, yaw: yawFor(axis, dir), yawT: yawFor(axis, dir), tj: null, dec: null, turn: 0, hit: 0, rig: null, ang: 0, agg: true, runRed: true, tgt: { x, z }, x: 0, z: 0, fire: true };
+  vehicles.push(v); fireCalls.push({ v, sc, x, z, state: 'coming', t: 0, crew: [], wt: 0, helped: false });
+}
+function fireLook() { return Object.assign(randomHuman(Math.random, 'npc'), { top: '#c8281e', topType: 'jacket', pants: '#2a2a2a', pantsType: 'jeans', cap: '#f2c230', bag: false }); }
+function updateFireCalls(dt) {
+  for (let i = fireCalls.length - 1; i >= 0; i--) {
+    const f = fireCalls[i], v = f.v, sc = f.sc; f.t += dt;
+    if (f.state !== 'leaving' && scenes.includes(sc)) sc.life = Math.max(sc.life, sc.t + 3);
+    if (f.state === 'coming') {
+      const d = dist2(v.x, v.z, f.x, f.z); v.vt = d > 45 ? 17 : 8;
+      if (vehicles.indexOf(v) < 0) { fireCalls.splice(i, 1); continue; }
+      if (d < 14 || f.t > 60) {
+        v.vt = 0; f.state = 'working'; f.helped = !!sc.byPlayer; const fake = { id: 0, actors: [], extras: [] };
+        for (let k = 0; k < 3; k++) {
+          const fp = mkActor(fake, fireLook(), v.x + k * .8, v.z + 2.6, 0, 'fireman', null); fp.criminal = true; fp.rest = k; f.crew.push(fp);
+          fp.script = (p, dt2) => {
+            const ux = v.x - f.x, uz = v.z - f.z, ul = Math.hypot(ux, uz) || 1, tx = f.x + ux / ul * 3.6 - uz / ul * (p.rest - 1) * 1.3, tz = f.z + uz / ul * 3.6 + ux / ul * (p.rest - 1) * 1.3, dx = tx - p.px, dz = tz - p.pz, dd = Math.hypot(dx, dz);
+            if (dd > .5 && !p.stay) { p.yaw += angDiff(p.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-dt2 * 8)); p.x += Math.sin(p.yaw) * 3.4 * dt2; p.z += Math.cos(p.yaw) * 3.4 * dt2; p.px = p.x; p.pz = p.z; p.arrived = false; p.rig.obj.position.set(p.px, groundY(p.px, p.pz), p.pz); p.rig.obj.rotation.y = p.yaw; animHuman(p.rig, 3.4, dt2, {}); }
+            else { p.arrived = true; p.yaw += angDiff(p.yaw, Math.atan2(f.x - p.px, f.z - p.pz)) * (1 - Math.exp(-dt2 * 8)); p.rig.obj.rotation.y = p.yaw; animHuman(p.rig, 0, dt2, { task: sc.fire > 0 ? 'spray' : null }); if (sc.fire > 0) fxEmit('smoke', p.px, 1.3, p.pz, (f.x - p.px) * 1.3, 1.1, (f.z - p.pz) * 1.3, .55, .3); }
+          };
+        }
+        say(f.crew[0], 'Fire service! Everybody stay back!', 3);
+      }
+    } else if (f.state === 'working') {
+      f.wt += dt; if (sc.fire > 0 && f.crew.some(p => p.arrived)) { sc.fire = Math.max(0, sc.fire - dt * 24); if (sc.fire <= 0) { sc.fire = 0; sc.life = Math.max(sc.life, sc.t + 5); } }
+      if (sc.fire <= 0 && f.crew.some(p => p.arrived)) {
+        f.dn = (f.dn || 0) + dt;
+        if (f.dn > 2) {
+          const near = dist2(f.x, f.z, focusX(), focusZ()) < 70;
+          if (near) {
+            if (f.helped) { const t = pick(Math.random, ['Thank you for putting that out, citizen! You saved us a lot of work.', 'Brave move! Thank you for acting fast.']); say(f.crew[0], t, 4.5); speak(t, false); respectDelta(2, 'Fire service thanks you'); earn(35); toast('{{fire-extinguisher}} The fire crew thanks you. +$35', 3600); }
+            else { say(f.crew[0], 'All clear. Thanks for keeping back, sir!', 3.5); respectDelta(.5); toast('The fire service handled it.'); }
+          }
+          f.state = 'leaving'; f.lt = 6;
+        }
+      }
+      if (f.wt > 70) f.dn = 3;
+    } else if (f.state === 'leaving') {
+      f.lt -= dt; if (f.lt <= 0 && !f.left) { f.left = true; for (const p of f.crew) dropActor(p); v.tgt = { x: v.x + (Math.random() < .5 ? 400 : -400), z: v.z + (Math.random() < .5 ? 400 : -400) }; v.vt = 15; }
+      if (f.t > 160 || vehicles.indexOf(v) < 0) { for (const p of f.crew) dropActor(p); fireCalls.splice(i, 1); }
+    }
+  }
+}
+
+/* ---------- garage at your home ---------- */
+GM.garage = store.get('garage', []); if (!Array.isArray(GM.garage)) GM.garage = [];
+function garageBay(plan, k) { const n = plan.n || [0, 1], t = [-n[1], n[0]]; const x = plan.door[0] + n[0] * 9 + t[0] * k * 4.8, z = plan.door[1] + n[1] * 9 + t[1] * k * 4.8; return { x, z, ry: Math.atan2(t[0], t[1]) }; }
+function vehGroupOf(type, paint) { const g = new THREE.Group(); g.add(new THREE.Mesh(vehicleGeo(type, PAINT_FIXED[type] || paint || pick(Math.random, PAL_CAR)), flatMat)); return g; }
+function garagePanel() {
+  const plan = INT.plan; if (!isOwned(plan)) { toast('This is not your garage.'); return; }
+  bubbleOpen({ title: 'Garage', sub: GM.garage.length + ' / 6 STORED', msg: 'Your Aurelion, stolen cars and bikes can wait here. Anything outside gets towed or stolen eventually.', build() {
+    const hd = plan.door, items = [], stolen = [];
+    const aurAt = RIG.skin === 'aur' ? [car.position.x, car.position.z] : (RIG.other && RIG.other.skin === 'aur' ? [RIG.other.x, RIG.other.z] : null);
+    if (aurAt) { const d = dist2(aurAt[0], aurAt[1], hd[0], hd[1]); items.push({ label: 'Park the Aurelion at the garage', ic: 'car-side', icc: '#14b8a6', sub: Math.round(d) + ' m away', run: () => {
+      const b = garageBay(plan, 0); if (RIG.skin === 'aur') { car.position.set(b.x, groundY(b.x, b.z), b.z); car.rotation.y = b.ry; S.speed = 0; } else { RIG.other.x = b.x; RIG.other.z = b.z; RIG.other.ry = b.ry; poseGrp(RIG.other.obj, b.x, b.z, b.ry); }
+      return 'The Aurelion is parked in your garage bay, next to your door.'; } }); }
+    if (RIG.skin === 'npc') stolen.push(['cur', RIG.type]); if (RIG.other && RIG.other.skin === 'npc') stolen.push(['oth', RIG.other.type]);
+    for (const [w, ty] of stolen) items.push({ label: 'Store the ' + (RIGSPEC[ty] ? RIGSPEC[ty].n.toLowerCase() : ty), ic: ty === 'moto' || ty === 'bike' ? 'motorcycle' : 'car', icc: '#ff9f0a', sub: 'Safe from the police', run: () => {
+      if (GM.garage.length >= garageCap()) return 'The garage is full.';
+      if (w === 'cur') { if (RIG.other) swapRig(); else rigReset(); }
+      const O = RIG.other; if (!O || O.skin !== 'npc') return 'Nothing to store.';
+      GM.garage.push({ type: O.type, paint: O.paint || null, hp: O.hp === undefined ? 100 : O.hp }); store.set('garage', GM.garage); parkGroup.remove(O.obj); RIG.other = null; return 'Stored the ' + (RIGSPEC[O.type] ? RIGSPEC[O.type].n.toLowerCase() : O.type) + '. It is safe here.'; } });
+    GM.garage.forEach((e, i) => items.push({ label: 'Take out: ' + (RIGSPEC[e.type] ? RIGSPEC[e.type].n : e.type), ic: e.type === 'moto' || e.type === 'bike' ? 'motorcycle' : 'car', icc: '#30d158', sub: 'Waits outside your door', run: () => {
+      if (RIG.other) return 'The spot outside is taken — store or move the other vehicle first.';
+      const b = garageBay(plan, 1), g = vehGroupOf(e.type, e.paint); parkGroup.add(g); poseGrp(g, b.x, b.z, b.ry); RIG.other = { skin: 'npc', obj: g, type: e.type, paint: e.paint, x: b.x, z: b.z, ry: b.ry, hp: e.hp };
+      GM.garage.splice(i, 1); store.set('garage', GM.garage); return 'Your ' + (RIGSPEC[e.type] ? RIGSPEC[e.type].n.toLowerCase() : e.type) + ' is waiting outside. Walk up to it to switch vehicles.'; } }));
+    if (!items.length) items.push({ label: 'Nothing to park right now', run: () => 'Drive or steal something first.' });
+    items.push({ label: 'Close', run: () => { closePanel(); return ''; } });
+    return { sections: [{ items }] };
+  } });
+}
+
+/* ---------- VoltChat ---------- */
+GM.chats = store.get('chats', {}); GM.unread = store.get('unread', {});
+const unreadCount = () => Object.values(GM.unread).reduce((a, b) => a + b, 0);
+const chatSave = () => { store.set('chats', GM.chats); store.set('unread', GM.unread); };
+const CHAT_Q = [
+  { t: 'How far? Wetin dey happen?', r: ['I dey o, just hustling. You nko?', 'I dey fine! Long time!', 'Omo, the city is wild today.'], rel: 1 },
+  { t: 'Did you see the news today? Crazy city.', r: ['Ah, I saw it! Everybody is talking.', 'Lol I read it twice. Unbelievable.'], rel: 1 },
+  { t: 'Let us link up. You free?', r: ['Yes! Where are we meeting?', 'Hmm, give me a moment, I will come.'], rel: 2, meet: true, minRel: 10 },
+  { t: 'I miss you. Been thinking about you.', r: ['Aww, I miss you too!', 'Hehe... come and see me then.', 'You always know what to say.'], rel: 3, minRel: 25 },
+  { t: 'Sending you a little something ($20).', r: ['Ah ah! Thank you o, God bless you!', 'You are too kind, I appreciate it!'], rel: 5, cost: 20, minRel: 15 },
+  { t: 'You mean a lot to me.', r: ['You mean the world to me too.', 'Stop it, you will make me cry!'], rel: 4, minRel: 60 }
+];
+const CHAT_IN = ['Hey, you free later?', 'Saw something funny today, call me!', 'Do not forget about me o, big man.', 'Where are you hiding? The city is quiet without you.', 'Thinking about you. Stay safe out there.'];
+function pushChat(c, me, t) { (GM.chats[c.id] = GM.chats[c.id] || []).push({ m: me ? 1 : 0, t }); if (GM.chats[c.id].length > 40) GM.chats[c.id].shift(); }
+let chatOpenId = null;
+function chatList() {
+  chatOpenId = null; phoneApp('VoltChat', unreadCount() + ' UNREAD', GM.contacts.length ? 'Message the people who matter.' : 'Get some numbers first — chat with friendly people.', () => [{ items: GM.contacts.length ? GM.contacts.map(c => { const th = GM.chats[c.id] || [], last = th.length ? th[th.length - 1].t : 'Say hello'; return { label: c.name, ic: 'comment-dots', icc: '#22c55e', sub: last.slice(0, 34), badge: GM.unread[c.id] || '', run: () => { chatThread(c); return ''; } }; }) : [{ label: 'No contacts yet', run: () => 'Talk to friendly people to get numbers.' }] }]);
+}
+function chatThread(c) {
+  chatOpenId = c.id; delete GM.unread[c.id]; chatSave(); const th = (GM.chats[c.id] || []).slice(-5);
+  phoneApp(c.name, relLabel(c.rel).toUpperCase(), th.length ? '' : 'No messages yet.', () => [
+    { items: th.map(m => ({ label: m.t, ic: m.m ? 'arrow-right' : 'comment', icc: m.m ? '#0a84ff' : '#22c55e', sub: m.m ? 'You' : c.name, run: () => '' })) },
+    { items: CHAT_Q.filter(q => (q.minRel || 0) <= c.rel).map(q => ({ label: q.t, ic: 'paper-plane', icc: '#0a84ff', sub: q.cost ? '-$' + q.cost : '', run: () => {
+      if (q.cost && !spend(q.cost)) return '';
+      pushChat(c, true, q.t); relDelta(c, q.rel); if (q.meet) { const pl = nearestPOI(['food'], focusX(), focusZ(), 4); if (pl) { GM.hang = { cid: c.id, x: pl.door[0], z: pl.door[1], label: pl.name, t: 240 }; setWaypoint(pl.door[0], pl.door[1], pl.name + ' (meet ' + c.name + ')'); } }
+      const rep = pick(Math.random, q.r); chatSave(); chatThread(c);
+      setTimeout(() => { pushChat(c, false, rep); if (chatOpenId === c.id && panelOpen) { chatSave(); chatThread(c); } else { GM.unread[c.id] = (GM.unread[c.id] || 0) + 1; chatSave(); toast('{{comment-dots}} VoltChat · ' + c.name + ': ' + rep, 3000); } blip(900, .08, .05); }, 1700);
+      return ''; } })) }]);
+}
+PHONE_APPS.push({ label: 'VoltChat', ic: 'comment-dots', icc: '#22c55e', open: chatList, badge: () => unreadCount() || '' });
+let msgT = 120;
+function updateChatIncoming(dt) {
+  msgT -= dt; if (msgT > 0) return; msgT = rnd(110, 220); const fr = GM.contacts.filter(c => c.rel >= 10); if (!fr.length || INT || panelOpen) return;
+  const c = pick(Math.random, fr), t = pick(Math.random, CHAT_IN); pushChat(c, false, t); GM.unread[c.id] = (GM.unread[c.id] || 0) + 1; chatSave(); toast('{{comment-dots}} VoltChat · ' + c.name + ': ' + t, 3400); blip(900, .08, .05); setTimeout(() => blip(1200, .08, .05), 140);
+}
+
+/* ---------- calls with skippable scenes ---------- */
+const CALLS = [
+  { w: 3, lines: c => [[1, 'Hello? Voltage! Na you?'], [0, 'Yes o, just checking on you. How far?'], [1, 'I dey try small small. Work is stressing me but God is faithful.'], [0, 'Keep pushing. Things will get better.'], [1, 'Thank you. I really needed to hear that today.']], end: c => { relDelta(c, 3); return 'The call ended warmly. ' + c.name + ' appreciated it.'; } },
+  { w: 3, minRel: 10, lines: c => [[1, 'Voltage! You dey outside? Come make we link up.'], [0, 'Where are we meeting?'], [1, 'Any food spot near you. I am starving!']], choices: c => [
+    { label: 'Let us meet up', ic: 'handshake', icc: '#30d158', run: () => { const pl = nearestPOI(['food'], focusX(), focusZ(), 4); if (!pl) return 'No food spot nearby.'; GM.hang = { cid: c.id, x: pl.door[0], z: pl.door[1], label: pl.name, t: 240 }; setWaypoint(pl.door[0], pl.door[1], pl.name + ' (meet ' + c.name + ')'); relDelta(c, 2); return 'Head to ' + pl.name + ' to meet ' + c.name + '.'; } },
+    { label: 'Maybe later', run: () => { relDelta(c, -1); return 'Okay, no wahala. Call me later.'; } }] },
+  { w: 2, minRel: 20, lines: c => [[1, 'Voltage, I am in a small mess... I need $30 for transport and food.'], [0, 'What happened?'], [1, 'Long story. I will pay you back, I swear.']], choices: c => [
+    { label: 'Send $30', ic: 'hand-holding-dollar', icc: '#ff9f0a', run: () => { if (!spend(30)) return ''; relDelta(c, 8); GM.karma += 2; respectDelta(.3); return c.name + ' says thank you a thousand times.'; } },
+    { label: 'Sorry, I am tight too', run: () => { relDelta(c, -3); return '"I understand," says ' + c.name + ' quietly.'; } }] },
+  { w: 2, lines: c => [[1, 'Oya gist! Did you hear? Police are very strict around the market today.'], [0, 'Seriously? Thanks for the heads-up.'], [1, 'Also, the club is lit tonight. Just saying.']], end: c => { relDelta(c, 2); return 'Good gist. You will watch yourself near the market.'; } },
+  { w: 2, minRel: 60, lines: c => [[1, 'Hey you. I was just thinking about you.'], [0, 'I was about to call you.'], [1, 'Hehe. You make my day better, you know?']], choices: c => [
+    { label: 'Plan a date', ic: 'heart', icc: '#ff375f', run: () => { const pl = nearestPOI(['food', 'bar'], focusX(), focusZ(), 5); if (!pl) return 'Nowhere to go nearby.'; GM.hang = { cid: c.id, x: pl.door[0], z: pl.door[1], label: pl.name, t: 300 }; setWaypoint(pl.door[0], pl.door[1], pl.name + ' (date with ' + c.name + ')'); relDelta(c, 6); return 'Date set at ' + pl.name + '.'; } },
+    { label: 'Just talk for a while', run: () => { relDelta(c, 3); return 'You talked for ages.'; } }] }
+];
+function callsApp() {
+  phoneApp('Phone', 'CALL A FRIEND', GM.contacts.length ? 'Who do you want to call?' : 'No contacts yet. Get numbers from friendly people.', () => [{ items: GM.contacts.length ? GM.contacts.map(c => ({ label: c.name, ic: 'phone', icc: '#30d158', sub: relLabel(c.rel), run: () => { callScene(c); return ''; } })) : [{ label: 'Nobody to call', run: () => '' }] }]);
+}
+function callScene(c) {
+  const pool = CALLS.filter(s => (s.minRel || 0) <= c.rel), tot = pool.reduce((a, s) => a + s.w, 0); let r = Math.random() * tot, sc = pool[0]; for (const s of pool) { r -= s.w; if (r <= 0) { sc = s; break; } }
+  const lines = sc.lines(c); let i = 0; blip(700, .12, .06); setTimeout(() => blip(700, .12, .06), 260);
+  const finish = () => { passHours(.1); if (sc.choices) { const ch = sc.choices(c); panelPed = null; openPanel({ bubble: true, title: c.name, sub: 'ON CALL', msg: '"' + lines[lines.length - 1][1] + '"', build() { return { sections: [{ items: ch.concat([{ label: 'Hang up', ic: 'phone-slash', icc: '#ff453a', run: () => { closePanel(); return ''; } }]) }] }; } }); } else { const m = sc.end ? sc.end(c) : ''; closePanel(); if (m) toast(m, 3400); } return ''; };
+  const show = () => { const [who, t] = lines[i]; speak(t, who ? c.female : GM.female); panelPed = null; openPanel({ bubble: true, title: who ? c.name : 'You', sub: 'ON CALL · ' + (i + 1) + '/' + lines.length, msg: '"' + t + '"', build() { return { sections: [{ items: [
+    { label: i < lines.length - 1 ? 'Continue' : 'Finish call', ic: 'forward-step', icc: '#0a84ff', run: () => { i++; if (i < lines.length) { show(); return ''; } return finish(); } },
+    { label: 'Skip call', ic: 'forward-fast', icc: '#636366', run: () => finish() }] }] }; } }); };
+  show();
+}
+PHONE_APPS.push({ label: 'Calls', ic: 'phone', icc: '#30d158', open: callsApp });
+
+/* ---------- cab booking ---------- */
+const CAB_DRIVERS = ['Kunle', 'Emeka', 'Musa', 'Segun', 'Chidi', 'Bayo'], CAB_LINES = ['Oga Voltage? Enter, enter! Traffic dey small today.', 'Good day sir! Where are we going?', 'Sit well, I go carry you reach sharp sharp.'];
+function cabApp() {
+  if (INT || mode !== 'walk') { toast('Step outside first to book a ride.'); return; }
+  if (GM.stars > 0) { toast('No driver will come with the police around.'); return; } if (GM.gig) { toast('Finish your gig first.'); return; }
+  if (GM.hygiene < 30) { toast('Drivers keep cancelling... take a shower first!'); return; }
+  phoneApp('Volt Cab', 'BOOK A RIDE', 'Pick your ride, then where to.', () => [{ items: ['taxi', 'moto', 'danfo'].map(k => ({ label: RIDE[k].n, ic: k === 'moto' ? 'motorcycle' : k === 'danfo' ? 'bus' : 'taxi', icc: '#22c55e', sub: RIDE[k].note, run: () => { cabDest(k); return ''; } })) }]);
+}
+function cabDest(kind) {
+  phoneApp('Volt Cab · ' + RIDE[kind].n, 'WHERE TO?', 'Fare is charged on arrival.', () => {
+    const items = rideDests().map(o => ({ label: o.pl.name, sub: POI_LABEL[o.pl.type] + ' · ' + Math.round(o.d) + ' m', price: rideFare(kind, o.d), run: () => { bookCab(kind, o.pl, o.d); return ''; } }));
+    if (GM.wp) { const d = dist2(GM.wp.x, GM.wp.z, hero.position.x, hero.position.z); items.unshift({ label: 'My waypoint', sub: (GM.wp.label || 'Marked spot') + ' · ' + Math.round(d) + ' m', price: rideFare(kind, d), run: () => { bookCab(kind, { door: [GM.wp.x, GM.wp.z], n: [0, 1], name: GM.wp.label || 'your waypoint' }, d); return ''; } }); }
+    return [{ items: items.length ? items : [{ label: 'Nowhere interesting nearby', run: () => 'Walk a little further first.' }] }];
+  });
+}
+function bookCab(kind, pl, d) {
+  const fare = rideFare(kind, d); if (GM.cash < fare) { toast('You need $' + fare + ' for that ride.'); return; }
+  const name = pick(Math.random, CAB_DRIVERS), plate = 'LAG-' + (100 + Math.floor(Math.random() * 899)) + String.fromCharCode(65 + Math.floor(Math.random() * 26)), car0 = kind === 'moto' ? 'Black Bajaj' : kind === 'danfo' ? 'Yellow Danfo' : 'Toyota Corolla';
+  startActivity({ kind: 'phone', stay: true, label: name + ' · ' + car0 + ' · ' + plate + ' is on the way…', dur: 6, done: () => {
+    const g = new THREE.Group(); g.add(new THREE.Mesh(vehicleGeo(kind === 'moto' ? 'moto' : kind === 'danfo' ? 'danfo' : 'taxi', PAINT_FIXED[kind] || '#f2c230'), flatMat));
+    const a = heroYaw + Math.PI / 2, gx = hero.position.x + Math.sin(a) * 3.6, gz = hero.position.z + Math.cos(a) * 3.6; g.position.set(gx, groundY(gx, gz), gz); g.rotation.y = heroYaw + Math.PI / 2; scene.add(g);
+    const line = pick(Math.random, CAB_LINES); toast('{{taxi}} ' + name + ': "' + line + '"', 3200); speak(line, false); sfx.honk && sfx.honk();
+    setTimeout(() => { const m = rideTo(kind, pl, d); scene.remove(g); if (m) toast(m); }, 1900);
+  } });
+}
+
+/* ---------- hooks ---------- */
+function updateExtras3(dt) { updateFireCalls(dt); updateChatIncoming(dt); updateExtras5(dt); updateExtras6(dt); }
+
+/* =========================================================
+   v1.4: laundry, car washing, football + betting, gambling, wardrobe/salon, street encounters
+   ========================================================= */
+GM.dirty = +store.get('dirty', 20) || 0; GM.glam = 0; GM.washT = 0; GM.bet = null; GM.gam = GM.gam || { won: 0, lost: 0, plays: 0 };
+function bubbleOpen(def) { panelPed = null; def.bubble = true; openPanel(def); }
+
+/* ---------- laundry ---------- */
+function homeLaundry() {
+  if (!homeCheck('Do your laundry at home.')) return;
+  startActivity({ kind: 'laundry', label: 'Washing your clothes…', dur: 6, x: hX(-10.3), z: hZ(5.9), yaw: Math.PI, out: [hX(-8.5), hZ(4.2)], hrs: .5, done: () => { GM.dirty = 0; store.set('dirty', 0); GM.hygiene = Math.min(100, GM.hygiene + 8); respectDelta(.2); toast('{{shirt}} Fresh, folded and fragrant. Your clothes are clean.', 3200); } });
+}
+
+/* ---------- washing the car ---------- */
+function findWash() {
+  if (mode !== 'walk' || INT || GM.washT > 0 || ACT.on) return null;
+  if (dist2(car.position.x, car.position.z, hero.position.x, hero.position.z) < 3.4 && !GM.drawn) return { kind: 'wash', text: 'WASH THE CAR' };
+  return null;
+}
+function washCar() {
+  const dx = car.position.x - hero.position.x, dz = car.position.z - hero.position.z;
+  startActivity({ kind: 'scrub', stay: true, label: 'Washing the car…', dur: 8, hrs: .3, done: () => { GM.washT = 150; GM.carHp = Math.min(100, GM.carHp + 8); respectDelta(.4); toast('{{droplet}} The ' + (RIG.skin === 'aur' ? 'Aurelion' : 'car') + ' shines. +8 car health.', 3000); } });
+  ACT.yaw = Math.atan2(dx, dz);
+}
+
+/* ---------- football and betting ---------- */
+const TEAMS = ['Lagos Lions', 'Aba United', 'Kano Stars', 'PH Pirates', 'Enugu Eagles', 'Ibadan Rams', 'Abuja Titans', 'Benin Bulls'];
+let betStake = 25;
+function fixtures() {
+  const R = rng(Math.floor(hash2((GM.days || 0) * 7 + 1, 3) * 1e9)), idx = [0, 1, 2, 3, 4, 5, 6, 7]; for (let i = 7; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  const out = []; for (let k = 0; k < 3; k++) { const h = idx[k * 2], a = idx[k * 2 + 1], sh = hash2(h * 5 + 1, 9), sa = hash2(a * 5 + 1, 9), ph = clamp(.5 + (sh - sa) * .35, .22, .78); out.push({ h: TEAMS[h], a: TEAMS[a], ph, oh: Math.round(.9 / ph * 100) / 100, oa: Math.round(.9 / (1 - ph) * 100) / 100 }); }
+  return out;
+}
+function placeBet(fx, side) {
+  if (GM.bet) return 'You already have an open bet.'; if (!spend(betStake)) return '';
+  const pickHome = side === 'h', pw = pickHome ? fx.ph : 1 - fx.ph, win = Math.random() < pw, wg = 1 + Math.floor(Math.random() * 3), lg = Math.floor(Math.random() * wg), homeWin = pickHome ? win : !win;
+  GM.bet = { h: fx.h, a: fx.a, pick: pickHome ? fx.h : fx.a, stake: betStake, odds: pickHome ? fx.oh : fx.oa, win, hg: homeWin ? wg : lg, ag: homeWin ? lg : wg, t: 150 };
+  return 'Bet placed: $' + betStake + ' on ' + GM.bet.pick + ' @' + GM.bet.odds + '. Watch the match live on your TV or wait for the result.';
+}
+function settleBet(live) {
+  const b = GM.bet; if (!b) return; GM.bet = null; GM.gam.plays++; const res = b.h + ' ' + b.hg + ' - ' + b.ag + ' ' + b.a;
+  if (b.win) { const pay = Math.round(b.stake * b.odds); earn(pay); GM.gam.won += pay - b.stake; toast('{{futbol}} FULL TIME: ' + res + ' · Your bet WON! +$' + pay, 4200); }
+  else { GM.gam.lost += b.stake; toast('{{futbol}} FULL TIME: ' + res + ' · Your bet lost. -$' + b.stake, 4200); }
+}
+function voltBetApp() {
+  const fx = fixtures();
+  phoneApp('VoltBet', GM.bet ? 'BET OPEN' : 'FOOTBALL', GM.bet ? 'Open: $' + GM.bet.stake + ' on ' + GM.bet.pick + ' @' + GM.bet.odds + '. Result soon — or watch at home.' : 'Pick a team. Gamble responsibly.', () => [
+    { items: [{ label: 'Stake: $' + betStake + ' (tap to change)', ic: 'coins', icc: '#f2b01e', run: () => { betStake = betStake >= 200 ? 10 : betStake < 25 ? 25 : betStake < 50 ? 50 : betStake < 100 ? 100 : 200; voltBetApp(); return ''; } }] },
+    ...fx.map(f => ({ items: [{ label: f.h + ' @' + f.oh, ic: 'futbol', icc: '#22c55e', sub: 'vs ' + f.a, run: () => { const m = placeBet(f, 'h'); voltBetApp(); return m; } }, { label: f.a + ' @' + f.oa, ic: 'futbol', icc: '#3b82f6', sub: 'at ' + f.h, run: () => { const m = placeBet(f, 'a'); voltBetApp(); return m; } }] }))]);
+}
+PHONE_APPS.push({ label: 'VoltBet', ic: 'futbol', icc: '#16a34a', open: voltBetApp, badge: () => GM.bet ? '1' : '' });
+homeTV = function () {
+  if (!homeCheck('Not your TV!')) return;
+  const ch = [['News', 'newspaper', '#3b82f6', 'BREAKING: Aurelion X1 spotted racing through downtown — police say "no comment"'], ['Nollywood movie', 'film', '#a855f7', 'The hero finally forgave his brother. You almost cried.'], ['Comedy', 'face-grin-tears', '#ff9f0a', 'You laughed until your stomach hurt.']];
+  const sit = (label, dur, hrs, done) => { startActivity({ kind: 'tv', label, dur, x: hX(1.7), z: hZ(3.1), yaw: Math.PI, sit: .5, out: [hX(1.7), hZ(5.0)], hrs, done }); return ''; };
+  bubbleOpen({ title: 'Television', sub: 'RELAX', msg: 'It is ' + fmtHour() + '. What do you want to watch?', build() { return { sections: [{ items: [
+    { label: GM.bet ? 'Football — watch your match LIVE' : 'Football match', ic: 'futbol', icc: '#22c55e', run: () => {
+      const b = GM.bet, lines = b ? ['Kick-off! ' + b.h + ' vs ' + b.a + '…', 'Half-time — it is ' + Math.min(b.hg, 1) + ' - ' + Math.min(b.ag, 1) + '.', 'Final minutes… the stadium is on its feet!'] : ['Kick-off!', 'Half-time.', 'What a game!'];
+      lines.forEach((l, i) => setTimeout(() => { if (ACT.on && ACT.kind === 'tv') toast('{{futbol}} ' + l, 2400); }, 2500 + i * 3000)); return sit(b ? 'Watching ' + b.h + ' vs ' + b.a + '…' : 'Watching football…', 12, 1.5, () => { if (b) settleBet(true); else toast('{{futbol}} Great game. Your team lives to fight another day.'); GM.hp = Math.min(100, GM.hp + 2); }); } },
+    ...ch.map(c => ({ label: c[0], ic: c[1], icc: c[2], run: () => sit('Watching ' + c[0].toLowerCase() + '…', 8, 1, () => { GM.hp = Math.min(100, GM.hp + 3); toast('{{tv}} ' + c[3], 4200); }) })),
+    { label: 'Turn off', run: () => { closePanel(); return ''; } }] }] }; } });
+};
+
+/* ---------- gambling ---------- */
+function gamblePanel(where) {
+  const stakes = [10, 25, 50, 100, 250];
+  const done = (m) => { gamblePanel(where); return m; };
+  const settle = (win, mult, text) => { GM.gam.plays++; if (win) { const w = Math.round(gStake * mult); earn(w); GM.gam.won += w - gStake; return text + ' You win $' + w + '!'; } GM.gam.lost += gStake; return text + ' You lose $' + gStake + '.'; };
+  const d6 = () => 1 + Math.floor(Math.random() * 6), play = fn => () => { if (!spend(gStake)) return ''; const m = fn(); if (GM.gam.lost - GM.gam.won > 400 && !GM._chase) { GM._chase = true; setTimeout(() => toast('You are chasing losses. Maybe walk away…', 3200), 600); } return done(m); };
+  bubbleOpen({ title: where === 'club' ? 'High-roller table' : 'Cards & dice', sub: 'STAKE $' + gStake + ' · NET ' + (GM.gam.won - GM.gam.lost >= 0 ? '+' : '-') + '$' + Math.abs(GM.gam.won - GM.gam.lost), msg: '"Place your bets! Luck favours the bold… sometimes."', build() { return { sections: [{ items: [
+    { label: 'Stake $' + gStake + ' — change', ic: 'coins', icc: '#f2b01e', run: () => { gStake = stakes[(stakes.indexOf(gStake) + 1) % stakes.length]; return done(''); } },
+    { label: 'Dice: HIGH (8-12) x2.2', ic: 'dice', icc: '#ef4444', run: play(() => { const a = d6(), b = d6(); return settle(a + b >= 8, 2.2, 'You roll ' + a + ' + ' + b + ' = ' + (a + b) + '.'); }) },
+    { label: 'Dice: LOW (2-6) x2.2', ic: 'dice', icc: '#3b82f6', run: play(() => { const a = d6(), b = d6(); return settle(a + b <= 6, 2.2, 'You roll ' + a + ' + ' + b + ' = ' + (a + b) + '.'); }) },
+    { label: 'Dice: exactly 7 x5.4', ic: 'dice', icc: '#a855f7', run: play(() => { const a = d6(), b = d6(); return settle(a + b === 7, 5.4, 'You roll ' + a + ' + ' + b + ' = ' + (a + b) + '.'); }) },
+    { label: 'Roulette: RED x2', ic: 'circle', icc: '#dc2626', run: play(() => { const n = Math.floor(Math.random() * 37), red = n > 0 && [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36].includes(n); return settle(red, 2, 'Ball lands on ' + n + (n === 0 ? ' (green).' : red ? ' (red).' : ' (black).')); }) },
+    { label: 'Roulette: BLACK x2', ic: 'circle', icc: '#111827', run: play(() => { const n = Math.floor(Math.random() * 37), red = n > 0 && [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36].includes(n); return settle(n > 0 && !red, 2, 'Ball lands on ' + n + (n === 0 ? ' (green).' : red ? ' (red).' : ' (black).')); }) },
+    { label: 'Slots x12', ic: 'slot-machine', icc: '#f59e0b', run: play(() => { const S = ['7', 'BAR', 'BELL', 'CHERRY', 'LEMON'], r = [0, 1, 2].map(() => pick(Math.random, S)), three = r[0] === r[1] && r[1] === r[2], two = !three && (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]); return settle(three || two, three ? 12 : 1.5, '[' + r.join('|') + ']'); }) },
+    { label: 'Walk away', run: () => { closePanel(); return ''; } }] }] }; } });
+}
+let gStake = 10;
+
+/* ---------- Voltina's wardrobe at home ---------- */
+const OUTFITS_F = [['Brunch fit', { top: '#e84393', topType: 'tee', pants: '#4a5d7a', pantsType: 'jeans', shoes: '#e8e8e4' }], ['Boss lady', { top: '#111111', topType: 'jacket', pants: '#111111', pantsType: 'jeans', shoes: '#111111' }], ['Weekend chill', { top: '#8e44ad', topType: 'hoodie', pants: '#7f8c8d', pantsType: 'shorts', shoes: '#e8e8e4' }], ['Gold hour', { top: '#d4a017', topType: 'tee', pants: '#27324a', pantsType: 'jeans', shoes: '#f2c14e' }], ['Ocean', { top: '#2e86c1', topType: 'jacket', pants: '#ecf0f1', pantsType: 'jeans', shoes: '#2e3a59' }], ['Red carpet', { top: '#c0392b', topType: 'tee', pants: '#111111', pantsType: 'jeans', shoes: '#c0392b' }]];
+const OUTFITS_M = [['Street', { top: '#2b3340', topType: 'jacket', pants: '#27324a', pantsType: 'jeans', shoes: '#e8e8e4' }], ['Clean white', { top: '#ecf0f1', topType: 'tee', pants: '#3b3f46', pantsType: 'jeans', shoes: '#111111' }], ['Gym hoodie', { top: '#2c3e50', topType: 'hoodie', pants: '#111111', pantsType: 'shorts', shoes: '#c0392b' }], ['Big boy', { top: '#111111', topType: 'jacket', pants: '#111111', pantsType: 'jeans', shoes: '#f2c14e' }], ['Green day', { top: '#27ae60', topType: 'tee', pants: '#6b5b45', pantsType: 'jeans', shoes: '#7a4b2a' }], ['Royal', { top: '#8e44ad', topType: 'jacket', pants: '#1c2230', pantsType: 'jeans', shoes: '#e8e8e4' }]];
+function wardrobePanel() {
+  if (!homeCheck('That is not your wardrobe.')) return; const list = GM.female ? OUTFITS_F : OUTFITS_M;
+  bubbleOpen({ title: 'Wardrobe', sub: 'GET DRESSED', msg: 'Pick a look. Everything here is yours — buy more at the clothes shops.', build() { return { sections: [{ items: [...list.map(o => ({ label: o[0], ic: 'shirt', icc: o[1].top, run: () => { setLook(o[1]); respectDelta(.1); return 'You look great.'; } })), { label: 'Switch hairstyle', ic: 'scissors', icc: '#ff9f0a', run: () => { const i = HAIR_STYLES.indexOf(heroLook.hairStyle); setLook({ hairStyle: HAIR_STYLES[(i + 1) % HAIR_STYLES.length] }); return 'New hairstyle: ' + heroLook.hairStyle + '.'; } }, { label: 'Close', run: () => { closePanel(); return ''; } }] }] }; } });
+}
+
+/* ---------- street encounters for Voltina ---------- */
+let catT = 120;
+function startCatcall() {
+  const a = heroYaw + (Math.random() - .5) * 2, x = hero.position.x + Math.sin(a) * 3.4, z = hero.position.z + Math.cos(a) * 3.4, p = spawnPedAt(x, z, null); if (!p) return;
+  p.kind = 'thug'; p.talk = true; p.hp = 60; say(p, 'Hey fine girl! Wait na!', 3); toast('Someone is blocking your way…', 1800);
+  const fr = GM.contacts.find(c => c.rel >= 30);
+  bubbleOpen({ title: 'Stranger', sub: 'STREET', msg: '"Ehn, fine girl, where are you rushing to? Give me your number na, don\'t be like that."', build() { return { sections: [{ items: [
+    { label: 'Ignore him and keep walking', ic: 'person-walking', icc: '#64748b', run: () => { closePanel(); if (Math.random() < .35) { p.mood = 'fight'; p.timer = 8; p.x = p.px; p.z = p.pz; say(p, 'You think you are better than me?!', 3); toast('He gets angry and comes after you!'); } else { p.mood = 'flee'; p.timer = 6; toast('He mutters something and leaves.'); } return ''; } },
+    { label: 'Tell him firmly to back off', ic: 'hand', icc: '#ef4444', run: () => { closePanel(); respectDelta(.6, 'Stood your ground'); if (Math.random() < .65) { say(p, 'Sorry, sorry, my sister. No vex.', 3); p.mood = 'flee'; p.timer = 6; toast('He backs off, embarrassed. Respect +'); } else { p.mood = 'fight'; p.timer = 10; p.x = p.px; p.z = p.pz; toast('He gets aggressive!'); } return ''; } },
+    ...(fr ? [{ label: 'Call ' + fr.name + ' loudly', ic: 'phone', icc: '#30d158', run: () => { closePanel(); relDelta(fr, 2); say(p, 'Okay okay, I am gone!', 3); p.mood = 'flee'; p.timer = 7; toast('Mentioning your friend on speaker scares him off.'); return ''; } }] : []),
+    { label: 'Give him a fake number', ic: 'mobile-screen', icc: '#a855f7', run: () => { closePanel(); say(p, 'Thank you! I will call you.', 3); p.mood = 'flee'; p.timer = 4; toast('He leaves happy. Your real number is safe.'); return ''; } }] }] }; } });
+}
+function updateExtras5(dt) {
+  GM.dirty = Math.min(100, GM.dirty + dt * .015); if (GM.dirty > 75) { GM.hygiene = Math.max(0, GM.hygiene - dt * .008); if (!GM._dw) { GM._dw = true; toast('{{shirt}} Your clothes are getting smelly — do laundry at home.', 3000); } } if (GM.dirty < 50) GM._dw = false;
+  if (GM.glam > 0) GM.glam -= dt; if (GM.washT > 0) GM.washT -= dt;
+  if (GM.bet) { GM.bet.t -= dt; if (GM.bet.t <= 0 && !(ACT.on && ACT.kind === 'tv')) settleBet(false); }
+  $('#stage').classList.toggle('inint', !!INT);
+  if (GM.female && !INT && mode === 'walk' && !panelOpen && !GM.stars && !ACT.on && !GM.intro) { catT -= dt; if (catT <= 0) { catT = rnd(160, 320); if (Math.random() < .5 && !muggingPlace || Math.random() < .5) startCatcall(); } }
+}
+
+/* ---------- extras6: flight, weather, gym, prison, upgrades, house, decor ---------- */
+GM.str = Math.max(0, +store.get('str', 0) || 0);
+GM.upg = Object.assign({ eng: 0, tire: 0, armor: 0, batt: 0 }, store.get('upg', {}) || {});
+GM.house = Object.assign({ bed: 0, gym: 0, gar: 0 }, store.get('house', {}) || {});
+GM.gymMember = !!store.get('gymM', false);
+const aurOn = () => RIG.skin === 'aur';
+const upV = () => aurOn() ? 1 + GM.upg.eng * .06 : 1;
+const upF = () => aurOn() ? 1 + GM.upg.eng * .12 : 1;
+const upB = () => aurOn() ? 1 + GM.upg.batt * .25 : 1;
+const upA = () => aurOn() ? 1 - GM.upg.armor * .2 : 1;
+const wGrip = () => (1 - .3 * WX.p.wet) * (aurOn() ? 1 + GM.upg.tire * .07 : 1);
+const garageCap = () => 6 + GM.house.gar * 3;
+const strMul = () => 1 + Math.min(60, GM.str) * .012;
+
+/* ================= FLIGHT ================= */
+const FLY = { on: false, alt: 0, vy: 0, land: false, bank: 0, pitch: 0, tk: 0, hitCd: 0, vmax: 62, ceil: 240 };
+inp.up = false; inp.dn = false;
+const altHud = document.createElement('div');
+altHud.style.cssText = 'position:absolute;left:50%;top:15%;transform:translateX(-50%);padding:5px 12px;border-radius:12px;background:rgba(10,14,22,.55);color:#7fe8ff;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;pointer-events:none;display:none;z-index:6;text-align:center';
+$('#stage').appendChild(altHud);
+{
+  const st = document.createElement('style');
+  st.textContent = '.flyc{display:none}body.flying .flyc{display:inline-block}#flyBtn{display:none}#jailBars{position:absolute;inset:0;z-index:17;display:none;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(8,8,10,.92) 0 16px,rgba(0,0,0,0) 16px 86px)}body.jailed #jailBars{display:block}';
+  document.head.appendChild(st);
+  const bars = document.createElement('div'); bars.id = 'jailBars'; $('#stage').appendChild(bars);
+}
+bindHold($('#flyUp'), v => { inp.up = v; });
+bindHold($('#flyDn'), v => { inp.dn = v; });
+$('#flyBtn').addEventListener('click', () => toggleFlight());
+const thrMat = new THREE.MeshBasicMaterial({ color: 0x59d8ff, transparent: true, opacity: .85 });
+const thrust = new THREE.Group(); thrust.visible = false; chassis.add(thrust);
+for (const [x, z] of [[-.72, 1.35], [.72, 1.35], [-.72, -1.4], [.72, -1.4]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.32, .06, .32), thrMat); m.position.set(x, .1, z); thrust.add(m); const c = new THREE.Mesh(new THREE.BoxGeometry(.18, .5, .18), thrMat); c.position.set(x, -.2, z); c.userData.cone = 1; thrust.add(c); }
+function canFly() {
+  if (mode !== 'drive') return 'Get in the Aurelion first.';
+  if (!aurOn()) return 'Only the Aurelion has flight mode.';
+  if (INT || GM.intro) return 'Not in here.';
+  if (S.battery < 12) return 'Battery too low for take-off — charge first.';
+  if (GM.carHp < 20) return 'The Aurelion is too damaged to fly. Repair it.';
+  if (Math.abs(S.speed) < 11) return 'Build up speed first — take-off needs 40 km/h. Then press V.';
+  return '';
+}
+function toggleFlight() {
+  if (FLY.on) {
+    if (FLY.alt < 1.5) { FLY.on = false; FLY.land = false; toast('Flight mode off'); }
+    else { FLY.land = !FLY.land; toast(FLY.land ? 'Auto-landing… hold SPACE to cancel' : 'Landing cancelled'); }
+    return;
+  }
+  const why = canFly(); if (why) { toast(why, 2800); return; }
+  FLY.on = true; FLY.alt = .3; FLY.vy = 7; FLY.land = false; FLY.tk = .9; S.gear = 'D'; camSnap = 0;
+  blip(300, .5, .12, 'sawtooth'); sfxNoise(.6, 900, .2, 'highpass');
+  toast('{{jet-fighter-up}} FLIGHT MODE — SPACE climb · SHIFT descend · V land', 3200);
+  news('An Aurelion was seen flying over the city');
+}
+function stepFlight(dt) {
+  const gas = (inp.gas || keys.w || keys.arrowup) ? 1 : 0, brk = (inp.brake || keys.s || keys.arrowdown) ? 1 : 0;
+  const up = (keys[' '] || inp.up) ? 1 : 0, dn = (keys.shift || inp.dn) ? 1 : 0;
+  const st = clamp((inp.r ? 1 : 0) - (inp.l ? 1 : 0) + (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), -1, 1);
+  S.steer = damp(S.steer, st, 5, dt);
+  const dead = S.battery <= .2, vmax = FLY.vmax * upV();
+  if (up) FLY.land = false;
+  let sp = S.speed;
+  if (gas && !dead) { if (sp < vmax) sp += 26 * dt; } else if (brk) sp -= 34 * dt; else sp -= (3 + sp * .03) * dt;
+  sp = clamp(sp, 0, vmax); S.speed = sp;
+  let vyT = (up ? 16 : 0) - (dn ? clamp(FLY.alt * .9, 3, 16) : 0);
+  if (FLY.land) vyT = -clamp(FLY.alt * .6, 4, 12);
+  if (dead) vyT = -9;
+  if (FLY.alt > FLY.ceil && vyT > 0) vyT = 0;
+  FLY.vy = damp(FLY.vy, vyT, 2.6, dt);
+  FLY.alt = Math.max(0, FLY.alt + FLY.vy * dt); FLY.tk = Math.max(0, FLY.tk - dt); FLY.hitCd = Math.max(0, FLY.hitCd - dt);
+  const yaw = -S.steer * (1.35 / (1 + sp / 45)); S.yawRate = yaw; car.rotation.y += yaw * dt;
+  car.position.x += Math.sin(car.rotation.y) * sp * dt; car.position.z += Math.cos(car.rotation.y) * sp * dt;
+  let impact = false;
+  for (let k = 0; k < 3; k++) {
+    const ry = car.rotation.y; collY = FLY.alt - .4;
+    collideCircle(car.position.x + Math.sin(ry) * CIRC_Z[k], car.position.z + Math.cos(ry) * CIRC_Z[k], 1.0);
+    collY = -1;
+    if (chit) { car.position.x += cpx; car.position.z += cpz; impact = true; }
+  }
+  if (impact) {
+    S.speed *= Math.exp(-dt * 6);
+    if (sp > 12 && FLY.hitCd <= 0) { FLY.hitCd = .8; GM.carHp = Math.max(0, GM.carHp - sp * .5 * upA()); shake = Math.min(1, sp / 25); blip(100, .15, .2, 'triangle'); toast('Clipped a rooftop!'); }
+  }
+  S.battery = clamp(S.battery - (.1 + sp * .0035 + (up ? .12 : 0)) * dt, 0, 100);
+  S.power = damp(S.power, 8 + sp * .6, 6, dt); S.accel = damp(S.accel, 0, 6, dt); S.gear = 'D';
+  FLY.bank = clamp(-yaw * .45, -.6, .6); FLY.pitch = clamp(-FLY.vy * .022, -.35, .35);
+  car.position.y = groundY(car.position.x, car.position.z) + FLY.alt;
+  if (FLY.alt <= .02 && FLY.vy <= 0 && FLY.tk <= 0) {
+    const hard = -FLY.vy;
+    if (hard > 12) { GM.carHp = Math.max(0, GM.carHp - (hard - 12) * 4 * upA()); shake = Math.min(1, hard / 20); toast('Hard landing!'); }
+    FLY.on = false; FLY.land = false; FLY.vy = 0; blip(120, .2, .2, 'triangle'); sfxNoise(.3, 500, .2, 'lowpass');
+    if (S.battery < .3) toast('Out of power — you glided down');
+  }
+}
+function updateFlightVisuals(dt, t) {
+  document.body.classList.toggle('flying', FLY.on);
+  thrust.visible = FLY.on;
+  if (FLY.on) { const f = .8 + Math.sin(t * 40) * .2; thrust.children.forEach(m => { if (m.userData.cone) m.scale.y = f * (1 + Math.abs(FLY.vy) * .03); }); }
+  if (FLY.on && mode !== 'drive') FLY.on = false;
+  if (FLY.on && Math.abs(car.position.y - groundY(car.position.x, car.position.z) - FLY.alt) > 6) FLY.on = false;
+  altHud.style.display = FLY.on ? 'block' : 'none';
+  if (FLY.on) altHud.innerHTML = 'ALT ' + Math.round(FLY.alt) + ' m · ' + Math.round(S.speed * 3.6) + ' km/h · BAT ' + Math.round(S.battery) + '%' + (FLY.land ? '<br>AUTO-LANDING' : '');
+  const fb = $('#flyBtn'); if (fb) fb.style.display = (mode === 'drive' && aurOn() && !INT) ? 'inline-block' : 'none';
+}
+
+/* ================= WEATHER ================= */
+const WX_DEF = {
+  clear: { dark: 0, rain: 0, fog: 0, cloud: 0, name: 'Clear skies', ic: 'sun' },
+  cloudy: { dark: .25, rain: 0, fog: .12, cloud: .8, name: 'Overcast', ic: 'cloud' },
+  rain: { dark: .5, rain: .7, fog: .35, cloud: 1, name: 'Rain', ic: 'cloud-rain' },
+  storm: { dark: .78, rain: 1, fog: .5, cloud: 1, name: 'Thunderstorm', ic: 'cloud-bolt' },
+  fog: { dark: .2, rain: 0, fog: .9, cloud: .5, name: 'Heavy fog', ic: 'smog' }
+};
+const WX = { kind: 'clear', next: 'cloudy', t: 75, p: { dark: 0, rain: 0, fog: 0, cloud: 0, wet: 0 }, flash: 0, thunderIn: -1, thT: 8, rainT: 0, fl2: 0, dt: .016, time: 0 };
+const WX_W = { clear: 40, cloudy: 25, rain: 20, storm: 8, fog: 7 };
+function wxPick(not) {
+  const ks = Object.keys(WX_W).filter(k => k !== not); let tot = 0; ks.forEach(k => tot += WX_W[k]); let r = Math.random() * tot;
+  for (const k of ks) { r -= WX_W[k]; if (r <= 0) return k; } return ks[0];
+}
+function setWeather(kind, quiet) {
+  if (!WX_DEF[kind]) return;
+  const was = WX.kind; WX.kind = kind; WX.next = wxPick(kind); WX.t = 100 + Math.random() * 120;
+  if (quiet || was === kind) return;
+  const msg = { clear: 'The clouds part — clear skies again', cloudy: 'The sky turns grey', rain: 'It starts to rain — roads get slippery', storm: 'A thunderstorm rolls in — be careful out there', fog: 'A heavy fog settles over Aurelion' }[kind];
+  toast('{{' + WX_DEF[kind].ic + '}} ' + msg, 3200);
+}
+const _wxC = new THREE.Color(), _wxW = new THREE.Color(0xffffff);
+const RAIN_N = 650, rainPos = new Float32Array(RAIN_N * 6), rainG = new THREE.BufferGeometry();
+rainG.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.LineBasicMaterial({ color: 0xbfd4ee, transparent: true, opacity: 0, depthWrite: false });
+const rainM = new THREE.LineSegments(rainG, rainMat); rainM.frustumCulled = false; rainM.visible = false; scene.add(rainM);
+const rainSeed = Array.from({ length: RAIN_N }, () => [Math.random() * 2 - 1, Math.random(), Math.random() * 2 - 1]);
+function updateWeather(dt) {
+  WX.dt = dt; WX.time += dt;
+  if (!GM.intro) { WX.t -= dt; if (WX.t <= 0) setWeather(WX.next); }
+  const tg = WX_DEF[WX.kind], P = WX.p, k = 1 - Math.exp(-dt * .35);
+  for (const key of ['dark', 'rain', 'fog', 'cloud']) P[key] += (tg[key] - P[key]) * k;
+  P.wet += ((P.rain > .15 ? 1 : 0) - P.wet) * (P.rain > .15 ? .1 : .015) * dt * 4;
+  P.wet = clamp(P.wet, 0, 1);
+  // thunder + lightning
+  if (WX.kind === 'storm' && P.rain > .5) {
+    WX.thT -= dt; if (WX.thT <= 0) { WX.thT = 6 + Math.random() * 12; WX.flash = 1; WX.fl2 = .12 + Math.random() * .1; WX.thunderIn = .4 + Math.random() * 1.8; }
+  }
+  if (WX.fl2 > 0) { WX.fl2 -= dt; if (WX.fl2 <= 0) WX.flash = 1; }
+  WX.flash = Math.max(0, WX.flash - dt * 3.2);
+  if (WX.thunderIn >= 0) { WX.thunderIn -= dt; if (WX.thunderIn < 0) { sfxNoise(2.2, 140, .55, 'lowpass'); blip(52, 1.1, .22, 'sawtooth'); shake = Math.max(shake, .12); } }
+  // rain sound
+  WX.rainT -= dt;
+  if (WX.rainT <= 0 && P.rain > .08) { WX.rainT = .22; sfxNoise(.3, 4200, (.012 + .03 * P.rain) * (INT ? .3 : 1), 'highpass'); }
+}
+function weatherVisuals() {
+  const P = WX.p, d = P.dark, f = P.fog, tt = WX.time;
+  const lum = .5 * (1 - TOD.night * .85) + .06;
+  _wxC.setRGB(.55 * lum * 1.6, .6 * lum * 1.6, .68 * lum * 1.6);
+  const mix = clamp(d * 1.15, 0, .92);
+  skyMat.uniforms.uTop.value.lerp(_wxC, mix); skyMat.uniforms.uHor.value.lerp(_wxC, clamp(mix + f * .3, 0, .95));
+  skyMat.uniforms.uCloud.value = Math.max(TOD.cloud, P.cloud);
+  scene.fog.color.lerp(_wxC, clamp(d * 1.1 + f * .6, 0, .95));
+  if (WX.flash > .01) scene.fog.color.lerp(_wxW, WX.flash * .5);
+  const qf = QUAL[quality].fog; scene.fog.far = qf * (1 - .75 * f - .25 * P.rain); scene.fog.near = scene.fog.far * (.22 - .17 * f);
+  hemi.intensity = hemi.intensity * (1 - .4 * d) + WX.flash * 3.2;
+  sun.intensity *= (1 - .88 * d);
+  // rain streaks follow the camera
+  const on = P.rain > .06 && !INT;
+  rainM.visible = on;
+  if (on) {
+    rainMat.opacity = .5 * P.rain; const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, wind = WX.kind === 'storm' ? .5 : .2;
+    for (let i = 0; i < RAIN_N; i++) {
+      const s = rainSeed[i], x = cx + s[0] * 26, z = cz + s[2] * 26, y = cy + 10 - ((s[1] * 22 + tt * 32) % 22), o = i * 6;
+      rainPos[o] = x; rainPos[o + 1] = y; rainPos[o + 2] = z; rainPos[o + 3] = x - wind; rainPos[o + 4] = y + 1.1; rainPos[o + 5] = z;
+    }
+    rainG.attributes.position.needsUpdate = true;
+  }
+}
+function wxTemp() { return Math.round(26 + 6 * Math.sin((gameHour - 9) / 24 * Math.PI * 2) - 5 * WX.p.dark - 2 * WX.p.fog); }
+function weatherApp() {
+  const D = WX_DEF[WX.kind], N = WX_DEF[WX.next], mins = Math.max(1, Math.round(WX.t / 60));
+  phoneApp('Weather', 'AURELION CITY', D.name + ' · ' + wxTemp() + '°C', () => [{ head: 'NOW', items: [
+    { label: D.name, ic: D.ic, icc: '#4aa3ff', sub: wxTemp() + '°C · humidity ' + Math.round(55 + WX.p.rain * 40) + '%', run: () => '' },
+    { label: 'Next: ' + N.name, ic: N.ic, icc: '#8e8e93', sub: 'in about ' + mins + ' min', run: () => '' },
+    { label: WX.p.wet > .3 ? 'Roads are wet' : WX.p.fog > .4 ? 'Low visibility' : 'Roads are dry', ic: 'road', icc: '#30d158', sub: WX.p.wet > .3 ? 'Brake early — less grip' : 'Normal grip', run: () => '' }] }]);
+}
+PHONE_APPS.push({ label: 'Weather', ic: 'cloud-sun-rain', icc: '#4aa3ff', open: weatherApp });
+
+/* ================= GYM ================= */
+function gymOk() { return GM.gymMember || GM.gymPassFor === INT; }
+function gymCounter() {
+  openPanel({ title: INT.plan.name, sub: 'MEMBERSHIP', msg: gymOk() ? '"You\'re all set. Go crush it!"' : '"Day pass or full membership?"', build() { return { sections: [{ items: [
+    { label: 'Day pass', sub: 'Until you leave', price: 8, run: () => { if (gymOk()) return 'You already have access.'; if (!spend(8)) return 'Not enough cash.'; GM.gymPassFor = INT; return 'Day pass bought. Enjoy!'; } },
+    { label: 'Monthly membership', sub: 'Every gym in the city, forever', price: 75, run: () => { if (GM.gymMember) return 'You are already a member.'; if (!spend(75)) return 'Not enough cash.'; GM.gymMember = true; store.set('gymM', true); return 'Welcome to the club, member!'; } },
+    { label: 'My strength: ' + GM.str.toFixed(1) + ' / 60', sub: 'Punch ×' + strMul().toFixed(2), run: () => '' },
+    { label: 'Leave', run: () => { closePanel(); return ''; } }] }] }; } });
+}
+const GYM_KINDS = {
+  run: { label: 'Running on the treadmill…', dur: 9, en: 14, gain: .7, hrs: .4, msg: 'Great cardio session!' },
+  bench: { label: 'Bench press…', dur: 8, en: 16, gain: 1.4, hrs: .4, msg: 'New personal best!', lie: true },
+  curl: { label: 'Dumbbell curls…', dur: 7, en: 12, gain: 1, hrs: .3, msg: 'Biceps are burning.' },
+  pullup: { label: 'Pull-ups…', dur: 7, en: 14, gain: 1.2, hrs: .3, msg: 'Chin over the bar, again and again.' },
+  bag: { label: 'Hitting the heavy bag…', dur: 8, en: 15, gain: 1, hrs: .35, msg: 'The bag will remember that.' }
+};
+function gymDo(kind, x, z, yaw, home) {
+  const K = GYM_KINDS[kind];
+  if (!home && !gymOk()) { toast('Buy a day pass or membership at the counter first.'); return; }
+  if (GM.energy < K.en + 6) { toast('You are too tired — eat something first.'); return; }
+  const gain = K.gain * (home ? .6 : 1), strong = GM.str >= 60;
+  startActivity({ kind, label: K.label, dur: K.dur, x, z, yaw, lie: !!K.lie, dy: K.lie ? .58 : (kind === 'run' ? .1 : 0), stay: !!home, hrs: K.hrs,
+    out: home ? null : [x + (kind === 'bench' ? 1.6 : 0), z + (kind === 'bench' ? 0 : 1.6)],
+    done: () => { GM.energy = Math.max(5, GM.energy - K.en); GM.hygiene = Math.max(0, GM.hygiene - 8); if (!strong) { GM.str = Math.min(60, Math.round((GM.str + gain) * 100) / 100); store.set('str', GM.str); } respectDelta(.2); sfx.cash(); toast(K.msg + (strong ? ' (max strength)' : ' Strength ' + GM.str.toFixed(1))); } });
+}
+const _taskPose0 = taskPose;
+taskPose = function (b, h, o) {
+  const T = h.t;
+  switch (o.task) {
+    case 'run': { const ph = T * 9, s = Math.sin(ph); b[HB.hips].position.y = h.hipsY + Math.abs(s) * .04; _hs(b, HB.spine, .12);
+      _hs(b, HB.hipL, -.2 - .7 * s); _hs(b, HB.hipR, -.2 + .7 * s); _hs(b, HB.knL, .4 + Math.max(0, s) * 1.1); _hs(b, HB.knR, .4 + Math.max(0, -s) * 1.1);
+      _hs(b, HB.shL, -.2 + .7 * s); _hs(b, HB.shR, -.2 - .7 * s); _hs(b, HB.elL, -1.3); _hs(b, HB.elR, -1.3); _hs(b, HB.head, 0); return; }
+    case 'bench': { const e = (Math.sin(T * 3) + 1) / 2; _hs(b, HB.shL, -1.45, 0, .12); _hs(b, HB.shR, -1.45, 0, -.12); _hs(b, HB.elL, -.15 - e * 1.5); _hs(b, HB.elR, -.15 - e * 1.5); return; }
+    case 'curl': { const sL = (Math.sin(T * 4) + 1) / 2, sR = (Math.sin(T * 4 + Math.PI) + 1) / 2; _hs(b, HB.shL, -.1, 0, .12); _hs(b, HB.shR, -.1, 0, -.12); _hs(b, HB.elL, -.2 - sL * 2.1); _hs(b, HB.elR, -.2 - sR * 2.1); _hs(b, HB.head, 0); return; }
+    case 'pullup': { const e = (Math.sin(T * 2.6) + 1) / 2; _hs(b, HB.shL, -3.05, 0, .18); _hs(b, HB.shR, -3.05, 0, -.18); _hs(b, HB.elL, -.1 - e * 1.5); _hs(b, HB.elR, -.1 - e * 1.5); _hs(b, HB.hipL, -.2); _hs(b, HB.hipR, -.2); _hs(b, HB.knL, .8); _hs(b, HB.knR, .8); _hs(b, HB.head, -.2); return; }
+    case 'bag': { const s = Math.sin(T * 9); _hs(b, HB.spine, .08, s * .15); _hs(b, HB.shR, -1.45, 0, -.1); _hs(b, HB.shL, -1.45, 0, .1); _hs(b, HB.elR, s > 0 ? -.15 : -1.6); _hs(b, HB.elL, s > 0 ? -1.6 : -.15); _hs(b, HB.hipL, -.15); _hs(b, HB.hipR, .1); _hs(b, HB.head, 0); return; }
+  }
+  _taskPose0(b, h, o);
+};
+const barMesh = new THREE.Mesh(new THREE.BoxGeometry(1.9, .06, .06), new THREE.MeshLambertMaterial({ color: 0x9aa4b2 })); barMesh.visible = false; scene.add(barMesh);
+let gymT = 0;
+function updateGymFx(dt) {
+  const A = ACT;
+  barMesh.visible = A.on && A.kind === 'bench';
+  if (barMesh.visible) { const e = (Math.sin(A.t * 3) + 1) / 2; barMesh.position.set(A.x, .15 + .58 + .55 + (1 - e) * .02 + e * .3, A.z - .5); barMesh.rotation.y = A.yaw + Math.PI / 2; }
+  if (A.on && A.kind === 'pullup') A.dy = .1 + (Math.sin(A.t * 2.6) + 1) / 2 * .4;
+  if (A.on && A.kind === 'bag') { gymT -= dt; if (gymT <= 0) { gymT = .35; sfx.punch(); } }
+  if (A.on && A.kind === 'run') { gymT -= dt; if (gymT <= 0) { gymT = .33; sfxNoise(.05, 500, .06); } }
+}
+
+/* ================= PRISON ================= */
+const JAIL = { on: false, days: 0, stars: 0, msg: '', t: 0, at: null, name: '' };
+const _busted0 = busted;
+busted = function () {
+  if (GM.stars < 3) { _busted0(); return; }
+  goToPrison();
+};
+function goToPrison() {
+  sfx.bust(); GM.drawn = false; const st = GM.stars; if (ACT.on) endActivity(false);
+  clearWanted();
+  const p = nearestPOI(['prison'], hero.position.x, hero.position.z, 14);
+  let x = -9, z = 22; if (p) { const nx = p.n ? p.n[0] : 0, nz = p.n ? p.n[1] : 1; x = p.door[0] + nx * 2.4; z = p.door[1] + nz * 2.4; }
+  const lost = Math.floor(GM.cash * .25); GM.cash -= lost; money(); const hadGun = GM.gun; GM.gun = false; GM.ammo = 0; store.set('gun', false);
+  respawnAt(x, z, '');
+  Object.assign(JAIL, { on: true, days: st >= 5 ? 4 : st >= 4 ? 3 : 2, stars: st, t: 0, name: p ? p.name : 'Aurelion Prison', msg: 'Sentenced. They took $' + lost + (hadGun ? ' and your weapon' : '') + '.' });
+  document.body.classList.add('jailed'); news('Voltage was sentenced after a high-speed police pursuit');
+  jailPanel();
+}
+function jailRelease(why) {
+  JAIL.on = false; document.body.classList.remove('jailed'); closePanel(); GM.stars = 0; GM.heat = 0; GM.energy = Math.max(GM.energy, 60);
+  toast('{{door-open}} RELEASED — ' + why, 4200);
+}
+function jailPanel() {
+  const bribe = 120 * JAIL.stars, lawyer = 80 * JAIL.stars;
+  openPanel({ title: JAIL.name, sub: 'CELL BLOCK · ' + JAIL.days + ' DAY' + (JAIL.days === 1 ? '' : 'S') + ' LEFT', msg: JAIL.msg, build() { return { sections: [{ items: [
+    { label: 'Serve time', sub: 'Skip ahead one day', run: () => { JAIL.days--; gameHour = (gameHour + 8) % 24; GM.energy = Math.min(100, GM.energy + 25); if (JAIL.days <= 0) { jailRelease('sentence served. Stay out of trouble.'); return ''; } JAIL.msg = 'Another long day passes in the cell.'; return JAIL.msg; } },
+    { label: 'Work out in the yard', sub: '+strength · costs energy', run: () => { if (GM.energy < 20) return 'Too tired to train.'; GM.energy -= 14; if (GM.str < 60) { GM.str = Math.min(60, Math.round((GM.str + .9) * 100) / 100); store.set('str', GM.str); } gameHour = (gameHour + 2) % 24; return 'Push-ups on concrete. Strength ' + GM.str.toFixed(1); } },
+    { label: 'Bribe the guard', sub: 'Walk out tonight', price: bribe, run: () => { if (!spend(bribe)) return 'The guard laughs at your offer.'; jailRelease('the guard looked the other way.'); return ''; } },
+    { label: 'Call a lawyer', sub: 'Cut the sentence', price: lawyer, run: () => { if (!spend(lawyer)) return 'You cannot afford a lawyer.'; JAIL.days = Math.max(0, JAIL.days - 2); if (JAIL.days <= 0) { jailRelease('your lawyer got the charges reduced.'); return ''; } JAIL.msg = 'Your lawyer shaved time off the sentence.'; return JAIL.msg; } }] }] }; } });
+}
+
+/* ================= UPGRADES ================= */
+const UPG_PRICE = [200, 500, 1100];
+const UPG_DEF = [
+  ['eng', 'Motor tuning', 'Top speed and acceleration'],
+  ['tire', 'Performance tyres', 'Better grip, especially in rain'],
+  ['armor', 'Armour plating', 'Less crash damage'],
+  ['batt', 'Battery pack', 'Longer range and flight time']
+];
+function upgradeSection(plan) {
+  const near = dist2(car.position.x, car.position.z, plan.door[0], plan.door[1]) < 26;
+  return { head: 'AURELION TUNING', items: UPG_DEF.map(([k, n, d]) => {
+    const lv = GM.upg[k], max = lv >= 3;
+    return { label: n + ' · Lv ' + lv + '/3', sub: max ? 'Maxed out' : d, price: max || !near ? null : UPG_PRICE[lv], run: () => {
+      if (!near) return 'Bring the Aurelion to the station first.'; if (!aurOn()) return 'Drive your Aurelion in — upgrades fit only that car.';
+      if (GM.upg[k] >= 3) return 'Already maxed.'; if (!spend(UPG_PRICE[GM.upg[k]])) return 'Not enough cash.';
+      GM.upg[k]++; store.set('upg', GM.upg); sfx.cash(); return n + ' upgraded to level ' + GM.upg[k] + '.'; } };
+  }) };
+}
+function houseUpgradeItems(owned) {
+  if (!owned) return [];
+  const out = [];
+  const bedP = [180, 450][GM.house.bed];
+  out.push({ label: 'Mattress · Lv ' + GM.house.bed + '/2', sub: bedP ? 'Wake up with extra energy' : 'Maxed out', price: bedP || null, run: () => { if (!bedP) return 'Already the best mattress in town.'; if (!spend(bedP)) return 'Not enough cash.'; GM.house.bed++; store.set('house', GM.house); return 'Sleep quality upgraded.'; } });
+  out.push(GM.house.gym ? { label: 'Home workout', sub: 'Dumbbells at home · +strength', run: () => { gymDo('curl', hero.position.x, hero.position.z, heroYaw, true); return ''; } }
+    : { label: 'Install home gym', sub: 'Work out without leaving the flat', price: 600, run: () => { if (!spend(600)) return 'Not enough cash.'; GM.house.gym = 1; store.set('house', GM.house); return 'A dumbbell set arrives. Use "Home workout" at the desk.'; } });
+  const gp = [350, 800][GM.house.gar];
+  out.push({ label: 'Garage expansion · ' + garageCap() + ' bays', sub: gp ? '+3 parking bays' : 'Maxed out', price: gp || null, run: () => { if (!gp) return 'Already at maximum size.'; if (!spend(gp)) return 'Not enough cash.'; GM.house.gar++; store.set('house', GM.house); return 'Garage expanded to ' + garageCap() + ' bays.'; } });
+  return out;
+}
+
+/* ================= INTERIOR DECOR ================= */
+function decorRoom(t, k) {
+  const { W, D, bx, glow } = k;
+  const plant = (x, z) => { bx(x - .28, .15, z - .28, x + .28, .62, z + .28, '#8a5a3a'); bx(x - .4, .62, z - .4, x + .4, 1.25, z + .4, '#2f8f4e'); bx(x - .24, 1.25, z - .24, x + .24, 1.7, z + .24, '#3fae62'); };
+  const painting = (x, y, w, c1, c2) => { bx(x - w / 2 - .08, y - .55, -D + .01, x + w / 2 + .08, y + .55, -D + .09, '#2a1f16'); bx(x - w / 2, y - .47, -D + .09, x + w / 2, y + .47, -D + .11, c1); bx(x - w * .3, y - .2, -D + .11, x + w * .3, y + .26, -D + .13, c2); };
+  const win = (side, z, w) => glow(side < 0 ? -W : W - .06, 1.3, z - w / 2, side < 0 ? -W + .06 : W, 2.7, z + w / 2, '#ffe0a8');
+  const lampG = (x, z, c) => glow(x - .3, 2.95, z - .3, x + .3, 3.05, z + .3, c || '#ffe3a0');
+  const pal = [['#c0583a', '#f2c14e'], ['#2e6f95', '#e8d8b0'], ['#6b8f4e', '#f0e0c0'], ['#8a4f9e', '#f7d6e0']];
+  const P = i => pal[i % pal.length];
+  switch (t) {
+    case 'food': plant(-W + .7, D - .9); plant(W - .7, D - .9); painting(-W * .5, 2.4, 2, ...P(0)); painting(W * .5, 2.4, 2, ...P(1)); win(-1, -1, 2); win(1, -1, 2); lampG(-3, 0); lampG(3, 0); break;
+    case 'clothes': plant(-W + .7, D - .9); plant(W - .7, D - .9); win(-1, 0, 2.4); win(1, 0, 2.4); glow(-W + .02, 1.0, -3.5, -W + .06, 2.5, -2.3, '#dff1ff'); bx(-2.8, .15, -1.2, 2.8, .17, 3, '#7a3b4a'); lampG(0, 0, '#fff0d8'); break;
+    case 'mart': win(-1, -2, 2.4); win(1, -2, 2.4); for (let i = 0; i < 3; i++) glow(-W + 1 + i * (W * .8), 3.2, -3, -W + 3.2 + i * (W * .8), 3.26, -2.8, '#f4fbff'); plant(W - .7, D - .9); break;
+    case 'bar': for (let i = 0; i < 9; i++) glow(-W + 1 + i * (2 * W - 2) / 8, 2.9 + (i % 2) * .15, -D + .25, -W + 1.12 + i * (2 * W - 2) / 8, 3.02 + (i % 2) * .15, -D + .37, i % 2 ? '#ffb02e' : '#ff7a3d'); painting(-W * .45, 2.2, 1.8, ...P(2)); painting(W * .45, 2.2, 1.8, ...P(3)); plant(-W + .7, D - .9); plant(W - .7, D - .9); break;
+    case 'club': glow(-W + .5, 2.9, -D + .02, W - .5, 3.02, -D + .08, '#ff3fa4'); glow(-W + .02, 2.6, -D + .5, -W + .08, 2.7, D - .5, '#35e0ff'); glow(W - .08, 2.6, -D + .5, W - .02, 2.7, D - .5, '#35e0ff'); glow(-W + .5, .5, -D + .02, W - .5, .58, -D + .08, '#b13dff'); break;
+    case 'hospital': bx(-W, .9, -D + .01, W, 1.05, -D + .05, '#35b0a0'); painting(-W * .5, 2.4, 2, '#e8f4f8', '#3fa0d8'); painting(W * .5, 2.4, 2, '#f8eaea', '#d84a4a'); plant(-W + .7, D - .9); plant(W - .7, D - .9); win(-1, 0, 2); win(1, 0, 2); break;
+    case 'court': painting(0, 2.5, 2.8, '#1f3a6a', '#e8e0b0'); painting(-W * .6, 2.3, 1.6, ...P(1)); painting(W * .6, 2.3, 1.6, ...P(0)); plant(-W + .7, D - .9); plant(W - .7, D - .9); win(-1, 0, 2); win(1, 0, 2); break;
+    case 'prison': bx(-W, .9, -D + .01, W, 1.1, -D + .05, '#3a3f45'); glow(-1, 3.0, -D + .02, 1, 3.4, -D + .06, '#f4f4e8'); break;
+    case 'barber': plant(-W + .7, D - .9); plant(W - .7, D - .9); painting(-W * .55, 2.4, 1.6, ...P(1)); painting(W * .55, 2.4, 1.6, ...P(0)); bx(-2.5, .15, -1, 2.5, .17, 2.6, '#7a3b4a'); win(1, 0, 2); break;
+    case 'gym': glow(-W + 1, 1.2, -D + .02, -W + 4.6, 2.8, -D + .08, '#d9ecff'); glow(W - 4.6, 1.2, -D + .02, W - 1, 2.8, -D + .08, '#d9ecff'); bx(-W, .15, -D + .0, W, .45, -D + .05, '#c0392b'); plant(W - .7, D - .9); bx(-W + .5, .15, -D + .4, W - .5, .17, D - 2.6, '#2a2d33'); break;
+    case 'home': painting(2.2, 3.0, 1.8, ...P(0)); painting(8.2, 3.0, 1.8, ...P(2)); win(1, -5, 2.4); break;
+  }
+}
+
+function updateExtras6(dt) {
+  updateWeather(dt); updateGymFx(dt); updateFlightVisuals(dt, WX.time);
+  if (JAIL.on && !panelOpen) { JAIL.t += dt; if (JAIL.t > .4) { JAIL.t = 0; jailPanel(); } }
+}
 
 /* ---------- gigs ---------- */
 function randPOIFar(types, x, z, dmin, dmax) {
@@ -4489,7 +5252,7 @@ function callAmbulance(x, z, victim) {
   const v = { grp, type: 'ambulance', L: VEH.ambulance.L, axis, dir, rc, s: m0 < 14 || m0 > 50 ? s + 20 : s, v: 12, vt: 18, yaw: yawFor(axis, dir), yawT: yawFor(axis, dir), tj: null, dec: null, turn: 0, hit: 0, rig: null, ang: 0, agg: true, runRed: true, tgt: { x, z }, x: 0, z: 0 };
   vehicles.push(v); rescues.push({ v, victim, x, z, state: 'coming', t: 0, treat: 8, medics: [], done: false, sc: victim.scene || null });
 }
-const rescueCalling = () => rescues.some(r => r.state === 'coming');
+const rescueCalling = () => rescues.some(r => r.state === 'coming') || fireCalls.some(f => f.state === 'coming');
 function medicLook() { return Object.assign(randomHuman(Math.random, 'npc'), { top: '#e8e8e8', topType: 'tee', pants: '#2b3a55', pantsType: 'jeans', cap: '#d02030', bag: false }); }
 function updateRescues(dt) {
   for (let i = rescues.length - 1; i >= 0; i--) {
@@ -4517,7 +5280,7 @@ function updateRescues(dt) {
 /* ----- scene manager ----- */
 function startScene(kind, s) {
   const def = SCENE_DEFS[kind], sc = { id: sceneId++, kind, def, actors: [], extras: [], t: 0, life: def.life, x: s.x, z: s.z, lineT: 2, lineI: 0, announced: false };
-  def.spawn(sc, s); scenes.push(sc); return sc;
+  def.spawn(sc, s); scenes.push(sc); if (kind === 'fire') callFireTruck(sc); return sc;
 }
 function endScene(i) {
   const sc = scenes[i];
@@ -4585,7 +5348,7 @@ const isOwned = plan => GM.owned.includes(planKey(plan));
 function passHours(h) { gameHour = (gameHour + h) % 24; store.set('hour', gameHour); GM.energy = Math.max(5, GM.energy - h * 2.2); GM.hygiene = Math.max(0, GM.hygiene - h * 1.2); }
 const fmtHour = () => { const hh = Math.floor(gameHour) % 24, mm = Math.floor((gameHour % 1) * 60); return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); };
 
-const ROOMS = { home: [6, 5, '#8a6f52', '#e6dfd0'], food: [8, 6, '#b5a58c', '#f0d9a8'], mart: [9, 7, '#c9ccd2', '#dfe6ee'], clothes: [8, 6, '#6a5a78', '#e2d8ea'], bar: [9, 6.5, '#4a2f1f', '#6b4a35'], club: [11, 8, '#15151f', '#2a1a3a'], hospital: [10, 7, '#e8eef0', '#f4f8f9'], court: [10, 8.5, '#7b5a3a', '#cfc3a6'], prison: [8, 6, '#8d9298', '#b5bac0'], barber: [7, 5.5, '#2b3139', '#d8dee6'] };
+const ROOMS = { home: [11, 8, '#8a6f52', '#e6dfd0'], food: [8, 6, '#b5a58c', '#f0d9a8'], mart: [9, 7, '#c9ccd2', '#dfe6ee'], clothes: [8, 6, '#6a5a78', '#e2d8ea'], bar: [9, 6.5, '#4a2f1f', '#6b4a35'], club: [11, 8, '#15151f', '#2a1a3a'], hospital: [10, 7, '#e8eef0', '#f4f8f9'], court: [10, 8.5, '#7b5a3a', '#cfc3a6'], prison: [8, 6, '#8d9298', '#b5bac0'], barber: [7, 5.5, '#2b3139', '#d8dee6'], gym: [10, 7, '#3a3f46', '#c9ced6'] };
 
 function makeRoom(plan) {
   const t = plan.type, [W, D, floorC, wallC] = ROOMS[t], F = new Builder(), L = new Builder(), boxes = [], hot = [], npcs = [], lights = [];
@@ -4607,19 +5370,28 @@ function makeRoom(plan) {
   const table = (x, z, c) => { solid(x - .6, z - .6, x + .6, z + .6, .8, c || '#d8d2c4'); chair(x - 1.1, z); chair(x + 1.1, z); };
   const clerkLook = (top, over) => Object.assign(lookOf(Math.random() < .5, 'clerk'), { top, topType: 'tee', cap: null, bag: false }, over || {});
   if (t === 'home') {
-    solid(-5.6, -4.6, -3, -2.2, .6, '#e8e1d0', '#4a6fa5'); bx(-5.5, .6, -4.5, -4.6, .75, -3.6, '#f4f4f4');
-    spot(-2.4, -3.4, 'SLEEP', () => homeBed());
-    solid(4.8, -4.6, 5.8, -3.6, 2.0, '#d9dde2'); spot(4.3, -2.6, 'FRIDGE', () => homeFridge());
-    solid(1.6, -4.6, 4.6, -3.9, 1.0, '#6b4a2e', '#c9c2b0');
-    bx(-5.9, .15, 1.2, -4.1, .2, 3.4, '#bfe6f0'); solid(-5.95, 1.2, -5.85, 3.4, 2.6, '#8fc4d4'); solid(-5.9, 3.35, -4.1, 3.45, 2.6, '#8fc4d4'); bx(-5.2, 2.45, 2.2, -4.9, 2.6, 2.4, '#999'); bx(-5.1, 2.0, 2.2, -5.0, 2.5, 2.3, '#999');
-    spot(-3.6, 2.2, 'SHOWER', () => homeShower());
-    solid(-3.7, 3.9, -2.9, 4.7, .45, '#f4f4f4'); bx(-3.7, .45, 4.5, -2.9, 1.1, 4.7, '#f4f4f4'); spot(-2.4, 3.4, 'TOILET', () => homeToilet());
-    solid(-1.9, 4.1, -1.1, 4.8, .9, '#d9dde2', '#f4f4f4'); bx(-1.6, .9, 4.6, -1.4, 1.5, 4.7, '#9ad'); spot(-1.5, 3.3, 'BRUSH TEETH', () => homeBrush());
-    solid(2.9, -1.2, 4.1, -.2, .8, '#8a6a46', '#d8d2c4'); bx(2.95, .15, .3, 3.55, .5, .8, '#6b4a2e');
-    solid(-1.5, .8, 1.5, 1.8, .9, '#7a3b3b'); solid(-1.2, -4.7, 1.2, -4.4, 1.3, '#111'); glow(-1.1, .75, -4.38, 1.1, 1.25, -4.3, '#4a7cff');
-    solid(-.8, -1.0, .8, -.3, .45, '#5a4630'); spot(0, -2.4, 'WATCH TV', () => homeTV());
-    solid(2.5, 2.6, 4.8, 3.6, .85, '#5a4630'); spot(3.6, 1.9, 'DESK', () => homeDesk(plan));
-    if (!isOwned(plan)) person(clerkLook('#2b3a55', { topType: 'jacket' }), 1.5, 2.3, Math.PI * .8, 'agent');
+    lights.length = 0; lights.push([-7.5, 3.2, -4, 0xfff0d8, 22], [-7.5, 3.2, 4.2, 0xfff0d8, 20], [3.5, 3.2, 0, 0xfff0d8, 34]);
+    const wl = (x0, z0, x1, z1) => solid(x0, z0, x1, z1, 2.6, '#efe9dc');
+    wl(-4.15, -8, -3.85, -4.6); wl(-4.15, -2.6, -3.85, 2.4); wl(-4.15, 4.4, -3.85, 8); wl(-11, -.15, -4.15, .15);
+    wl(6.35, .5, 6.65, 2.6); wl(6.35, 4.6, 6.65, 8); wl(6.65, .35, 11, .65);
+    bx(-11, .15, -8, -4.15, .17, -.15, '#7d6b8a'); bx(-11, .15, .15, -4.15, .17, 8, '#cfe0e6'); bx(-3.85, .15, -8, 11, .17, -2, '#cdc5b2'); bx(6.65, .15, .65, 11, .17, 8, '#8d9298');
+    // bedroom
+    solid(-10.9, -6.9, -8.3, -4.7, .6, '#e8e1d0', '#4a6fa5'); bx(-10.8, .6, -6.6, -10.1, .75, -5.0, '#f4f4f4'); solid(-10.9, -4.1, -10.2, -3.4, .55, '#6b4a2e'); bx(-7.9, .17, -4.6, -5.2, .19, -3.4, '#a4506a');
+    solid(-8.1, -7.9, -5.2, -7.2, 2.3, '#5a4630'); spot(-6.6, -6.2, 'WARDROBE', () => wardrobePanel()); spot(-7.4, -5.8, 'SLEEP', () => homeBed());
+    // bathroom
+    bx(-10.9, .17, .35, -8.9, .21, 3.0, '#e8f1f5'); solid(-8.9, .35, -8.8, 3.0, 2.2, '#bfe6f0'); bx(-10.1, 2.3, .4, -9.8, 2.42, 1.0, '#999'); bx(-10.0, 2.0, .4, -9.9, 2.3, .5, '#999'); spot(-7.2, 1.7, 'SHOWER', () => homeShower());
+    solid(-6.3, 6.9, -5.2, 7.9, .45, '#f4f4f4'); bx(-6.2, .45, 7.5, -5.3, 1.15, 7.9, '#f4f4f4'); spot(-5.75, 5.6, 'TOILET', () => homeToilet());
+    solid(-8.8, 7.1, -7.4, 7.9, .9, '#d9dde2', '#f4f4f4'); bx(-8.5, 1.1, 7.85, -7.7, 2.0, 7.95, '#99aadd'); spot(-8.1, 6.1, 'BRUSH TEETH', () => homeBrush());
+    solid(-10.9, 6.9, -9.7, 7.9, 1.0, '#e8eef0', '#cfd8de'); bx(-10.6, .35, 6.85, -10.0, .95, 6.9, '#4a7cff'); spot(-10.3, 5.9, 'LAUNDRY', () => homeLaundry());
+    // kitchen + dining
+    solid(-3.5, -7.9, 3.5, -7.2, .95, '#6b4a2e', '#c9c2b0'); solid(3.8, -7.9, 4.9, -6.9, 2.0, '#d9dde2'); spot(4.35, -5.9, 'FRIDGE', () => homeFridge()); solid(5.2, -7.9, 6.6, -7.2, .95, '#444444', '#222222'); solid(7, -7.9, 10.9, -7.2, .95, '#6b4a2e', '#c9c2b0');
+    solid(5.4, -5.0, 6.8, -3.7, .8, '#8a6a46', '#d8d2c4'); bx(4.7, .15, -4.6, 5.2, .5, -4.1, '#6b4a2e'); bx(7.0, .15, -4.6, 7.5, .5, -4.1, '#6b4a2e');
+    // living room
+    solid(.2, 2.6, 3.2, 3.7, .9, '#7a3b3b'); solid(.8, .9, 2.6, 1.8, .45, '#5a4630'); solid(.2, -1.3, 3.2, -.9, .45, '#2b2b2e'); bx(.6, .45, -1.2, 2.8, 1.4, -1.1, '#111111'); glow(.65, .55, -1.09, 2.75, 1.35, -1.03, '#4a7cff'); spot(-1.0, 3.2, 'WATCH TV', () => homeTV());
+    solid(4.3, 6.6, 6.0, 7.7, .85, '#5a4630'); spot(5.1, 5.5, 'DESK', () => homeDesk(plan));
+    // garage
+    solid(9.6, 1.2, 10.9, 2.2, .9, '#4a4d52'); bx(10.85, .15, 2.8, 10.98, 2.7, 6.2, '#8892a0'); bx(10.8, 1.3, 2.8, 10.86, 1.4, 6.2, '#5b6470'); spot(9.2, 4.0, 'GARAGE', () => garagePanel());
+    if (!isOwned(plan)) person(clerkLook('#2b3a55', { topType: 'jacket' }), 2.0, 5.6, Math.PI * .9, 'agent');
   } else if (t === 'food') {
     solid(-6, -5, 6, -4.2, 1.1, '#7a5a3a', '#d8d2c4'); solid(-7.7, -5.9, 7.7, -5.4, 2.2, '#444b52'); glow(-5, 2.4, -5.95, 5, 3.4, -5.88, '#ffb347');
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) table(-4.5 + i * 4.5, -.5 + j * 3, j ? '#c9a98a' : '#d8d2c4');
@@ -4638,7 +5410,7 @@ function makeRoom(plan) {
     for (let k = 0; k < 6; k++) bx(-7 + k * 1.9 - .22, .15, -3.7 - .22, -7 + k * 1.9 + .22, .75, -3.7 + .22, '#8a2b2b');
     table(-2, 1, '#6b4a35'); table(2.5, 3.5, '#6b4a35'); table(-6, 2.5, '#6b4a35');
     solid(4, -1.4, 8.2, 1.4, .95, '#1e6b3a', '#2f8f52'); solid(-8.6, -2.5, -7.6, -1, 1.8, '#3a1a4a'); glow(-8.5, 1.1, -2.3, -7.7, 1.6, -1.2, '#ff3fa4');
-    person(clerkLook('#222222', { topType: 'tee' }), -1.5, -5.5, 0, 'clerk', { trait: 'friendly' }); spot(-1.5, -3.5, 'BAR', () => barPanel(plan, 1));
+    person(clerkLook('#222222', { topType: 'tee' }), -1.5, -5.5, 0, 'clerk', { trait: 'friendly' }); spot(-1.5, -3.5, 'BAR', () => barPanel(plan, 1)); spot(6.1, 2.4, 'CARDS & DICE', () => gamblePanel('bar'));
     spot(6.1, 2.6, 'PLAY POOL', () => poolPanel()); spot(-6.9, -.3, 'JUKEBOX', () => { sfx.cash(); toast('{{music}} ' + pick(Math.random, ['Afrobeats classics', 'Smooth highlife', 'Old school hip-hop', 'Amapiano mix'])); respectDelta(.1); });
     patron(-3, -3, Math.PI); patron(-2, 1.9, Math.PI * 1.5); patron(2.5, 2.4, Math.PI);
   } else if (t === 'club') {
@@ -4648,8 +5420,8 @@ function makeRoom(plan) {
     solid(-10.8, -6, -9, -2.5, .6, '#3a1a4a', '#7b2d8e'); solid(-10.8, 0, -9, 3.5, .6, '#3a1a4a', '#7b2d8e');
     glow(-10.9, 2.5, -8, -10.6, 3.4, 8, '#ff3fa4'); glow(10.6, 2.5, -8, 10.9, 3.4, 8, '#35e0ff');
     person(lookOf(false, 'npc', { top: '#111', topType: 'hoodie', glasses: true }), 0, -7.9, 0, 'dj'); person(clerkLook('#111111'), 7.7, -2.2, Math.PI * 1.5, 'clerk');
-    spot(7.0, -2.2, 'BAR', () => barPanel(plan, 2)); spot(0, 0, 'DANCE', () => dancePanel()); spot(0, -5.6, 'REQUEST SONG', () => { respectDelta(.2); sfx.cash(); toast('The DJ drops your request. The floor goes wild.'); }); spot(-8, -4.2, 'VIP TABLE', () => vipPanel());
-    for (let i = 0; i < 5; i++) patron(-3.5 + i * 1.9, i % 2 ? -1.6 : 1.4, Math.random() * 6);
+    spot(7.0, -2.2, 'BAR', () => barPanel(plan, 2)); spot(0, 0, 'DANCE', () => dancePanel()); spot(0, -5.6, 'REQUEST SONG', () => { respectDelta(.2); sfx.cash(); toast('The DJ drops your request. The floor goes wild.'); }); spot(-8, -4.2, 'VIP TABLE', () => vipPanel()); spot(-7.8, 1.8, 'HIGH ROLLERS', () => gamblePanel('club'));
+    for (let i = 0; i < 12; i++) patron(-4.6 + (i % 6) * 1.85, i < 6 ? -1.8 : 1.5, Math.random() * 6);
   } else if (t === 'hospital') {
     solid(-2.5, -1.8, 2.5, -1, 1.1, '#cfd8dc', '#f4f8f9'); person(clerkLook('#f2f5f7', { topType: 'jacket', glasses: true }), 0, -2.4, 0, 'doctor'); spot(0, 0, 'DOCTOR', () => hospitalPanel(plan));
     for (let i = 0; i < 4; i++) { solid(-8.8 + i * 4.6, -6.3, -6.8 + i * 4.6, -4.2, .7, '#ffffff', '#9ac6ee'); if (i < 2) person(lookOf(Math.random() < .5, 'npc', { top: '#9ac6ee' }), -7.8 + i * 4.6, -5.3, 0, 'sick', { lie: true, trait: 'shy' }); }
@@ -4667,12 +5439,26 @@ function makeRoom(plan) {
     solid(-6.5, 1.2, -3.5, 1.9, .5, '#2f3a48'); solid(-6.5, 2.6, -3.5, 3.3, .5, '#2f3a48'); solid(4.2, 2.8, 6.4, 3.5, 1.1, '#1f4f8a', '#d8e0ea');
     person(clerkLook('#f2f2f2', { topType: 'tee', cap: null }), -.6, -4.4, 0, 'barber'); spot(-.6, -1.9, 'BARBER CHAIR', () => barberPanel());
     person(clerkLook('#222222', { topType: 'tee' }), 5.3, 3.9, Math.PI, 'clerk'); patron(-5, 2.1, 0.5);
+  } else if (t === 'gym') {
+    for (let i = 0; i < 3; i++) { const x = -7.5 + i * 2; solid(x - .5, -6.3, x + .5, -4.5, .25, '#2a2d33', '#4a4f57'); bx(x - .35, .4, -6.6, x + .35, 1.5, -6.5, '#33373d'); glow(x - .25, 1.1, -6.5, x + .25, 1.4, -6.45, '#59d8ff'); }
+    spot(-5.5, -3.6, 'TREADMILL', () => gymDo('run', X(-5.5), Z(-5.4), Math.PI));
+    for (let i = 0; i < 2; i++) { const x = 1.5 + i * 3; solid(x - .45, -3.9, x + .45, -2.1, .45, '#2a2d33', '#c0392b'); bx(x - .6, .15, -3.9, x - .5, 1.3, -3.8, '#9aa4b2'); bx(x + .5, .15, -3.9, x + .6, 1.3, -3.8, '#9aa4b2'); }
+    spot(1.5, -1.3, 'BENCH PRESS', () => gymDo('bench', X(1.5), Z(-2.3), 0));
+    solid(7.2, -3.4, 9.6, -2.7, 1.0, '#33373d', '#555b63'); for (let i = 0; i < 5; i++) bx(7.4 + i * .45, 1.0, -3.2, 7.7 + i * .45, 1.2, -2.9, ['#c0392b', '#2e86c1', '#f2c14e', '#27ae60', '#8e44ad'][i]);
+    spot(8.4, -1.7, 'DUMBBELLS', () => gymDo('curl', X(8.4), Z(-1.7), Math.PI));
+    bx(-9.1, .15, .3, -9.0, 2.5, .4, '#9aa4b2'); bx(-7.9, .15, .3, -7.8, 2.5, .4, '#9aa4b2'); bx(-9.1, 2.4, .3, -7.8, 2.5, .4, '#cfd5dc');
+    spot(-8.45, 1.6, 'PULL-UP BAR', () => gymDo('pullup', X(-8.45), Z(.95), 0));
+    bx(5.1, 2.4, 3.0, 6.9, 2.45, 3.05, '#9aa4b2'); bx(5.95, 1.0, 2.85, 6.25, 2.4, 3.15, '#7a1f1f'); bx(6.05, 2.4, 2.95, 6.15, 2.6, 3.05, '#cfd5dc');
+    spot(6.1, 4.2, 'PUNCHING BAG', () => gymDo('bag', X(6.1), Z(4.0), Math.PI));
+    solid(-9.2, 4.5, -4.8, 5.3, 1.1, '#2a2d33', '#9aa4b2'); person(clerkLook('#c0392b', { topType: 'tee' }), -7, 5.9, Math.PI, 'clerk'); spot(-7, 3.6, 'MEMBERSHIP', () => gymCounter());
+    patron(-1, -1, 0.3); patron(3.5, 2, 1.2);
   } else if (t === 'prison') {
     solid(-3, 1.5, 3, 2.3, 1.1, '#6f7a86', '#c9ced3'); person(lookOf(false, 'cop', { top: '#2b3a4a', topType: 'tee', cap: '#1b2430', pantsType: 'jeans' }), 0, 3.0, Math.PI, 'guard'); spot(0, 0.5, 'FRONT DESK', () => prisonDesk());
     for (let k = 0; k < 9; k++) bx(-7.6 + k * 1.9, .15, -5.6, -7.5 + k * 1.9, 3.2, -5.5, '#3a3f45');
     solid(-7.8, -5.5, 7.8, -5.3, .3, '#2a2e33'); for (let i = 0; i < 2; i++) person(lookOf(false, 'npc', { top: '#d97a1f', topType: 'tee', pants: '#d97a1f' }), -5 + i * 8, -6.4, 0, 'inmate', { talk: false });
     solid(-7.5, -1.8, -2.5, -1.4, 1.2, '#8fc4d4'); solid(-7.5, -.6, -2.5, -.2, .8, '#6f7a86'); spot(-5, 0.6, 'VISIT AN INMATE', () => prisonVisit()); spot(5.5, -1.5, 'YARD WORK', () => prisonYard());
   }
+  decorRoom(t, { W, D, bx, glow, solid });
   return { F, L, boxes, hot, npcs, lights, W, D };
 }
 const ILIGHTS = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 26); scene.add(l); return l; });
@@ -4737,6 +5523,7 @@ function updateInteriors(dt, now) {
   for (const h of INT.hot) h.mesh.scale.setScalar(1 + Math.sin(now * 4 + h.x) * .12);
   for (const n of INT.npcs) {
     if (n.lie) continue; const d = dist2(n.px, n.pz, hx, hz), near = d < 4.5;
+    if (INT.type === 'club' && (n.patron || n.role === 'dj')) { n.rig.obj.position.y = .15; n.rig.obj.rotation.y = n.yaw; n.t += dt; animHuman(n.rig, 0, dt, n.role === 'dj' ? { wave: Math.sin(now * 3) > 0 } : { task: 'dance', ph: n.px * 7.3 + n.pz * 3.1, fast: ((n.px * 3) | 0) % 2 }); if (n.role === 'dj') n.rig.bones[HB.shR].rotation.x = -2.4 + Math.sin(now * 8) * .3; continue; }
     const a = near ? Math.atan2(hx - n.px, hz - n.pz) : n.yaw0; n.yaw += angDiff(n.yaw, a) * (1 - Math.exp(-dt * 4)); n.rig.obj.rotation.y = n.yaw;
     animHuman(n.rig, 0, dt, n.role === 'dj' ? { wave: Math.sin(now * 3) > 0 } : n.role === 'inmate' ? {} : { talk: near && n.talk, look: !near }); n.t += dt;
     if (INT.type === 'club' && n.patron) { n.rig.obj.position.y = .15 + Math.abs(Math.sin(now * 5 + n.px)) * .08; }
@@ -4748,14 +5535,14 @@ function updateInteriors(dt, now) {
 /* ---------- panels ---------- */
 function homeBed() {
   const plan = INT.plan; if (!isOwned(plan)) { toast('This is not your place — buy it first (the desk).'); return; }
-  openPanel({ title: 'Bed', sub: 'REST', msg: 'It is ' + fmtHour() + '. Sleep to recover and save your progress.', build() { return { sections: [{ items: [
+  bubbleOpen({ title: 'Bed', sub: 'REST', msg: 'It is ' + fmtHour() + '. Sleep to recover and save your progress.', build() { return { sections: [{ items: [
     { label: 'Take a nap', sub: '3 hours', run: () => { passHours(3); GM.hp = Math.min(100, GM.hp + 25); return 'You feel a bit better. It is now ' + fmtHour() + '.'; } },
     { label: 'Sleep until morning', sub: 'Heals fully', run: () => { const h = gameHour >= 7 ? 24 - gameHour + 7 : 7 - gameHour; passHours(h); GM.energy = Math.min(100, GM.energy + 10); GM.hp = 100; store.set('cash', GM.cash); return 'You slept well. It is ' + fmtHour() + ' and you are fully rested.'; } },
     { label: 'Get up', run: () => { closePanel(); return ''; } }] }] }; } });
 }
 function homeFridge() {
   const plan = INT.plan; if (!isOwned(plan)) { toast('Not your fridge!'); return; }
-  openPanel({ title: 'Fridge', sub: GM.fridge + ' MEALS STORED', msg: GM.fridge ? 'Plenty to eat. Buy groceries at any mart to restock.' : 'Empty. Buy groceries at a mart ($14 for 4 meals).', build() { return { sections: [{ items: [
+  bubbleOpen({ title: 'Fridge', sub: GM.fridge + ' MEALS STORED', msg: GM.fridge ? 'Plenty to eat. Buy groceries at any mart to restock.' : 'Empty. Buy groceries at a mart ($14 for 4 meals).', build() { return { sections: [{ items: [
     { label: 'Cook & eat a meal', sub: '+35 energy', run: () => { if (GM.fridge < 1) return 'The fridge is empty.'; if (GM.energy > 96) return 'You are not hungry.'; GM.fridge--; GM.ate++; GM.energy = Math.min(100, GM.energy + 35); passHours(.3); return 'Home-cooked jollof. Energy ' + Math.round(GM.energy) + '%.'; } },
     { label: 'Drink water', run: () => { GM.energy = Math.min(100, GM.energy + 2); return 'Refreshing.'; } },
     { label: 'Close', run: () => { closePanel(); return ''; } }] }] }; } });
@@ -4771,6 +5558,7 @@ function homeDesk(plan) {
     const items = [];
     if (!owned) items.push({ label: 'Buy this apartment', sub: 'Rent income + a place to sleep', price, run: () => { if (!spend(price)) return 'You cannot afford it yet — keep working!'; GM.owned.push(planKey(plan)); store.set('owned', GM.owned); respectDelta(3, 'Property owner'); sfx.cash(); return 'Congratulations Voltage — you own ' + plan.name + '!'; } });
     items.push({ label: 'Collect rent', sub: '$' + Math.floor(GM.rentDue) + ' due', run: () => { const r = Math.floor(GM.rentDue); if (r < 1) return 'No rent to collect yet.'; if (!owned) return 'Collect rent at one of your own places.'; GM.rentDue -= r; store.set('rentDue', GM.rentDue); earn(r); sfx.cash(); return 'Collected $' + r + ' from your tenants.'; } });
+    items.push(...houseUpgradeItems(owned));
     items.push({ label: 'Check my phone', run: () => { closePanel(); togglePhone(); return ''; } });
     items.push({ label: 'Close', run: () => { closePanel(); return ''; } });
     return { sections: [{ items }] };
@@ -4792,8 +5580,8 @@ function poolPanel() {
 }
 function dancePanel() {
   openPanel({ title: 'Dance floor', sub: 'NIGHTLIFE', msg: 'The bass shakes your ribs. People are watching.', build() { return { sections: [{ items: [
-    { label: 'Dance', sub: 'Costs energy & hygiene', run: () => { if (GM.energy < 12) return 'You are too tired — eat something.'; GM.energy -= 8; GM.hygiene = Math.max(0, GM.hygiene - 6); passHours(.4); respectDelta(.6); say('hero', pick(Math.random, ['Yes!', 'Let\'s go!', 'Turn it up!']), 2); return 'You own the floor. Crowd cheers.'; } },
-    { label: 'Show off a dance battle', sub: 'Risky, bigger respect', run: () => { if (GM.energy < 15) return 'Too tired.'; GM.energy -= 12; if (Math.random() < .55) { respectDelta(2.5, 'Dance battle won'); earn(15); return 'You win the battle! The crowd throws $15 your way.'; } respectDelta(-1); return 'You slip. People laugh. Ouch.'; } },
+    { label: 'Dance', sub: 'Costs energy & hygiene', run: () => { if (GM.energy < 12) return 'You are too tired — eat something.'; GM.energy -= 8; GM.hygiene = Math.max(0, GM.hygiene - 6); respectDelta(.6); startActivity({ kind: 'dance', stay: true, label: 'Dancing…', dur: 9, hrs: .4, ph: 0, done: () => { say('hero', pick(Math.random, ['Yes!', 'Let\'s go!', 'Turn it up!']), 2); toast('The crowd cheers. Respect +'); } }); return ''; } },
+    { label: 'Show off a dance battle', sub: 'Risky, bigger respect', run: () => { if (GM.energy < 15) return 'Too tired.'; GM.energy -= 12; startActivity({ kind: 'dance', stay: true, fast: true, label: 'Dance battle!', dur: 10, hrs: .3, ph: 1, done: () => { if (Math.random() < .55) { respectDelta(2.5, 'Dance battle won'); earn(15); toast('You win the battle! The crowd throws $15 your way.'); } else { respectDelta(-1); toast('The crowd boos. Better luck next time.'); } } }); return ''; } },
     { label: 'Leave the floor', run: () => { closePanel(); return ''; } }] }] }; } });
 }
 function vipPanel() {
@@ -4853,6 +5641,10 @@ function barberPanel() {
     return { sections: [
       { head: 'HAIRCUT · $15', items: HAIR_STYLES.map(k => ({ label: k[0].toUpperCase() + k.slice(1), on: L.hairStyle === k, price: 15, run: cut(k) })) },
       { head: 'COLOUR · $12', chips: true, items: DYES.map(c => ({ label: '', color: c, on: L.hair === c, run: dye(c) })) },
+      ...(GM.female ? [{ head: 'SALON & GLAM', items: [
+        { label: 'Full glam makeup', sub: 'Flirt bonus for a while', price: 30, run: () => { if (!spend(30)) return 'Glam is $30.'; GM.glam = 1200; respectDelta(.5); passHours(.5); return 'Flawless. Heads will turn.'; } },
+        { label: 'Nails & lashes', price: 20, run: () => { if (!spend(20)) return 'That is $20.'; GM.glam = Math.max(GM.glam, 700); respectDelta(.3); passHours(.4); return 'Gorgeous!'; } },
+        { label: 'Box braids (long)', price: 35, run: () => { if (!spend(35)) return 'Braids are $35.'; setLook({ hairStyle: 'long' }); passHours(2); respectDelta(.4); return 'Neat, long braids. Stunning.'; } }] }] : []),
       { items: [{ label: 'Hot towel & shave (hygiene)', price: 8, run: () => { if (!spend(8)) return 'Not enough cash.'; GM.hygiene = 100; passHours(.2); return 'Smooth and clean.'; } }, { label: 'Done', run: () => { closePanel(); return ''; } }] }] };
   } });
 }
@@ -5251,8 +6043,8 @@ $('#pnVoice').addEventListener('click', () => { setVoice(!voiceOn); toast(voiceO
 setVoice(voiceOn);
 
 /* ---------- area loudness (GRA quiet, local market loud, supermarket quiet) ---------- */
-const AREA_LOUD = { tower: .45, row: 1.1, shops: 1.9, food: 1.4, park: .6, lot: .7, station: .8, mart: 1.0, clothes: 1.2, bar: 1.6, club: 2, hospital: .5, court: .5, prison: .4, home: .5, barber: 1.2 };
-const INT_LOUD = { mart: .25, club: 2.4, bar: 1.6, food: 1, clothes: .5, hospital: .3, court: .3, prison: .3, home: .15, barber: .6 };
+const AREA_LOUD = { tower: .45, row: 1.1, shops: 1.9, food: 1.4, park: .6, lot: .7, station: .8, mart: 1.0, clothes: 1.2, bar: 1.6, club: 2, hospital: .5, court: .5, prison: .4, home: .5, barber: 1.2, gym: 1.3 };
+const INT_LOUD = { mart: .25, club: 2.4, bar: 1.6, food: 1, clothes: .5, hospital: .3, court: .3, prison: .3, home: .15, barber: .6, gym: 1.2 };
 const AREA_NAME = { tower: 'GRA · quiet', row: 'Residential', shops: 'Local market · busy', food: 'Food street', park: 'Park', lot: 'Parking', station: 'Charging hub', mart: 'Shopping', clothes: 'Fashion row' };
 function areaLoud() { if (INT) return INT_LOUD[INT.type] || .6; const pl = planCell(Math.floor((focusX() + 7) / 64), Math.floor((focusZ() + 7) / 64)); return AREA_LOUD[pl.type] || 1; }
 let chatT = 2, zoneShown = '';
@@ -5311,7 +6103,7 @@ function flirtItem(p) {
   const pf = !!(p.rig && p.rig.P && p.rig.P.female); if (pf === !!GM.female) return null;
   return { label: 'Flirt', ic: 'heart', icc: '#ff375f', sub: 'Smooth talk', run: () => {
     const tr = p.trait || 'friendly', c = contactOf(p) || null;
-    const chance = clamp(.2 + (GM.respect - 20) * .004 + (GM.hygiene > 60 ? .12 : -.18) + (GM.cash > 150 ? .05 : 0) + (tr === 'friendly' ? .12 : tr === 'shy' ? -.05 : 0) + (c ? c.rel * .003 : 0), .04, .8);
+    const chance = clamp(.2 + (GM.respect - 20) * .004 + (GM.hygiene > 60 ? .12 : -.18) + (GM.glam > 0 ? .12 : 0) + (GM.cash > 150 ? .05 : 0) + (tr === 'friendly' ? .12 : tr === 'shy' ? -.05 : 0) + (c ? c.rel * .003 : 0), .04, .8);
     if (Math.random() < chance) { const cc = c || addContact(p); if (cc) relDelta(cc, 10); say(p, pick(Math.random, ['Hehe, you are smooth.', 'Okay okay, I like your vibe.', 'You are not bad, Voltage.']), 3); respectDelta(.3); return cc ? 'It worked! ' + cc.name + ' is smiling — keep it going.' : 'It worked!'; }
     say(p, pick(Math.random, ['Nope. Not interested.', 'Please, I have a boyfriend/girlfriend.', 'Abeg go and sit down.']), 3); respectDelta(-.8); if (Math.random() < .2) { hurtPlayer(3); return 'She/he slapped you!'; } return 'That did not land.';
   } };
@@ -5357,6 +6149,59 @@ function infoPanel(which) {
 $('#stage').appendChild($('#info'));
 $('#lHow').addEventListener('click', () => infoPanel('how')); $('#lContact').addEventListener('click', () => infoPanel('contact'));
 
+/* ===== v1.3: solid vehicles, bailing out of moving cars, coasting car, tumble ===== */
+const COAST = { on: false }, TUMBLE = { t: 0, T: 1.5, vx: 0, vz: 0 };
+function carSolid(v, dt) {
+  if (mode !== 'drive' || FLY.on && FLY.alt > 2.5 || v.block === undefined && !v.grp) return;
+  const cy = car.rotation.y, cfx = Math.sin(cy), cfz = Math.cos(cy), vy = v.yaw || 0, vfx = Math.sin(vy), vfz = Math.cos(vy);
+  const small = v.type === 'moto' || v.type === 'bike', vr = small ? .5 : ((VEH[v.type] ? VEH[v.type].W : 1.9) / 2 + .08), vl = Math.max(0, v.L / 2 - vr), free = !v.lane && (v.cop || v.block);
+  if (Math.abs(v.x - car.position.x) > 7 || Math.abs(v.z - car.position.z) > 7) return;
+  let hit = false, nxs = 0, nzs = 0, n = 0;
+  for (const a of CIRC_Z) for (const b of (vl > .1 ? [-vl, 0, vl] : [0])) {
+    const ax = car.position.x + cfx * a, az = car.position.z + cfz * a, bx = v.x + vfx * b, bz = v.z + vfz * b, dx = ax - bx, dz = az - bz, dd = Math.hypot(dx, dz), md = 1.05 + vr;
+    if (dd < md && dd > 1e-3) { const pen = md - dd; nxs += dx / dd; nzs += dz / dd; n++; hit = true; const k = free ? .5 : .85; car.position.x += dx / dd * pen * k * .5; car.position.z += dz / dd * pen * k * .5; if (free && !v.block) { v.x -= dx / dd * pen * .25; v.z -= dz / dd * pen * .25; } }
+  }
+  if (!hit) return;
+  const nx = nxs / n, nz = nzs / n, l = Math.hypot(nx, nz) || 1, ux = nx / l, uz = nz / l;
+  const cv = S.speed, carVx = cfx * cv, carVz = cfz * cv, vv = v.v || 0, vVx = vfx * vv, vVz = vfz * vv, rel = (carVx - vVx) * ux + (carVz - vVz) * uz;
+  if (rel < -.5) { // closing: bleed speed along the contact normal
+    const along = cfx * ux + cfz * uz; S.speed -= rel * along * (v.block ? 1.6 : .9); if (v.block) S.speed *= .7;
+    if (!v.hitS || v.hitS <= 0) { v.hitS = .7; if (crashHook(v, 2)) { shake = Math.min(1, Math.abs(rel) / 14 + .2); blip(100, .15, .18, 'triangle'); } }
+    if (free && !v.block) { v.v *= .6; v.rev = 0; }
+  }
+  if (v.hitS > 0) v.hitS -= dt;
+}
+function coastCar(dt) {
+  if (!COAST.on || mode === 'drive') return;
+  const f = Math.sign(S.speed) || 1, sp = Math.max(0, Math.abs(S.speed) - 4.2 * dt) * f; S.speed = sp; const cy = car.rotation.y;
+  car.position.x += Math.sin(cy) * sp * dt; car.position.z += Math.cos(cy) * sp * dt;
+  for (const a of CIRC_Z) { const x = car.position.x + Math.sin(cy) * a, z = car.position.z + Math.cos(cy) * a; collideCircle(x, z, 1.05); if (chit) { car.position.x += cpx; car.position.z += cpz; S.speed *= .35; if (Math.abs(sp) > 6) { blip(90, .2, .2, 'triangle'); shake = Math.max(shake, .4); } } }
+  car.position.y = groundY(car.position.x, car.position.z); S.wheelSpin = (S.wheelSpin || 0) + sp * dt * 3;
+  if (Math.abs(S.speed) < .25) { S.speed = 0; COAST.on = false; S.gear = 'P'; }
+}
+function jumpOut() {
+  const v = S.speed, av = Math.abs(v), cy = car.rotation.y, side = DOOR_PT.x < 0 ? -1 : 1;
+  carToWorld(DOOR_PT.x * 1.3, SEAT.z, _a); hero.position.set(_a.x, groundY(_a.x, _a.z) + .5, _a.z); hY = hero.position.y; hGround = false; hvy = 3.2 + av * .08;
+  const rx = Math.cos(cy) * side, rz = -Math.sin(cy) * side; // out of the driver door
+  TUMBLE.vx = Math.sin(cy) * v * .7 + rx * (2.2 + av * .08); TUMBLE.vz = Math.cos(cy) * v * .7 + rz * (2.2 + av * .08); TUMBLE.t = TUMBLE.T = 1.1 + Math.min(.7, av * .035);
+  heroYaw = Math.atan2(TUMBLE.vx, TUMBLE.vz); hero.rotation.y = heroYaw; hero.visible = true; hero.scale.setScalar(1); hv = 0;
+  S.gear = 'N'; releaseInputs(); COAST.on = true; mode = 'walk'; setUiMode(); camYaw = chaseYaw;
+  const dmg = av < 7 ? 0 : Math.min(45, (av - 6) * 1.5); toast(dmg ? '{{person-falling}} You bailed out at ' + Math.round(av * 3.6) + ' km/h! -' + Math.round(dmg) + ' HP' : 'You hopped out of the moving car!', 2400);
+  sfxNoise(.3, 500, .12, 'lowpass'); if (dmg) setTimeout(() => hurtPlayer(dmg), 650);
+}
+function updateTumble(dt) {
+  TUMBLE.t -= dt; const p = 1 - Math.max(0, TUMBLE.t) / TUMBLE.T, fr = Math.exp(-dt * (p < .6 ? 1.2 : 4));
+  TUMBLE.vx *= fr; TUMBLE.vz *= fr; hero.position.x += TUMBLE.vx * dt; hero.position.z += TUMBLE.vz * dt;
+  collideCircle(hero.position.x, hero.position.z, .42); if (chit) { hero.position.x += cpx; hero.position.z += cpz; TUMBLE.vx *= .3; TUMBLE.vz *= .3; }
+  const gy = groundY(hero.position.x, hero.position.z); hvy -= 15 * dt; hY += hvy * dt; if (hY <= gy) { hY = gy; hvy = 0; hGround = true; }
+  hero.position.y = hY; hero.rotation.y = heroYaw;
+  const roll = p < .55 ? p / .55 : 1, rot = p < .55 ? -roll * Math.PI * 2 : (p < .85 ? -1.45 : -1.45 * (1 - (p - .85) / .15));
+  heroH.obj.rotation.x = rot; heroH.obj.position.y = p < .55 ? Math.sin(roll * Math.PI) * .45 : .1 * (rot / -1.45);
+  animHuman(heroH, 0, dt, { air: true });
+  if (TUMBLE.t <= 0) { heroH.obj.rotation.x = 0; heroH.obj.position.y = 0; hv = 0; }
+  pushHeroFromCar();
+}
+
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - lastT) / 1000 || 0, .1);
@@ -5372,7 +6217,7 @@ function animate(now) {
     if (mode === 'walk') { hero.visible = true; if (GM.intro) introHero(dt); else if (ACT.on) updateActivity(dt); else updateWalk(dt); }
     else if (mode === 'entering') updateEnter(dt);
     else if (mode === 'exiting') updateExit(dt);
-    S.throttle = damp(S.throttle, 0, 8, dt); S.brake = damp(S.brake, 0, 8, dt);
+    S.throttle = damp(S.throttle, 0, 8, dt); S.brake = damp(S.brake, 0, 8, dt); coastCar(dt);
   }
   refreshChunkPlan(focusX(), focusZ(), false);
   pumpChunks(1);
